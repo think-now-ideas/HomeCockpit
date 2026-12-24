@@ -14,18 +14,22 @@ Dashboard-Strategie für Home Assistant: baut Dashboards **nach Regeln** (Etagen
 - **Kartenvorlagen** aus vorhandenen Karten (auch Mushroom, button-card …): Gerät wird zu `{entity}`, Name zu `{name}`
 - **Feste Seiten** bleiben erhalten (Startseite mit Uhr, Kamera …) – „Aus Bestand übernehmen“ liest ein bestehendes Dashboard ein
 - **Warum ist diese Karte hier?**, Ausnahmen per Haken, **Nicht zugeordnet** mit Grund
-- **Gestalten**: Seiten direkt auf der Seite bearbeiten – Karten ziehen, Größe ändern, Farbe und Symbol wählen, duplizieren, rückgängig. Mit den echten Karten, auch am Handy. Feste Seiten ab 0.4.0, **Räume und Etagen ab 0.5.0, Regelseiten ab 0.6.0**: jede Änderung gilt nur für diese Karte, für alle hier oder für alle im Haus
+- **Gestalten**: Seiten direkt auf der Seite bearbeiten – Karten ziehen, Größe ändern, Farbe und Symbol wählen, duplizieren, rückgängig. Mit den echten Karten, auch am Handy. Feste Seiten ab 0.4.0, **Räume und Etagen ab 0.5.0, Regelseiten ab 0.6.0, Kartenvorlagen und „Alle Räume“ ab 0.7.0**: jede Änderung gilt nur für diese Karte, für alle hier oder für alle im Haus
+- **Regel als Satz** (ab 0.7.0): „Zeige alle Rollläden im Raum Wohnzimmer, aber nicht …“ – jedes Wort antippen, mit Trefferzahl
+- **Etagen und Räume** (ab 0.7.0): ziehen, ein- und ausschalten, Symbol und Adresse wählen
 - **Handy, Tablet, iOS, Android** (ab 0.6.0): Karten nur auf bestimmten Geräten zeigen, Aussehen und Reihenfolge je Geräteart – bei gemeinsamen Bausteinen
 - **Labels zuordnen** (ab 0.6.0): vielen Geräten auf einmal Label und Bereich geben, mit Vorschau der Wirkung
 - **Feste Seiten bearbeiten**: Karten verschieben, duplizieren, bearbeiten, aus anderen Dashboards einfügen – oder mit **„Automatisch machen“** in eine Regel verwandeln
 - Editor-Tab **„HomeCockpit“** nur für Admins, Speichern mit Rückgängig, Hinweis bei veralteter Datei im Browser-Cache
 - Optional mit [HomeRhythm](https://github.com/think-now-ideas/HomeRhythm) (ab 0.9.13): Räume, die Home Rhythm kennt, bekommen dessen Raumknopf und Raumkarte, der Verlauf zeigt den Raumfühler. Ohne Home Rhythm gibt es Thermostat-Karten.
 
-> Status: **frühe Testversion (0.6.x)**. Bitte zuerst in einem neuen Test-Dashboard ausprobieren.
+> Status: **frühe Testversion (0.7.x)**. Bitte zuerst in einem neuen Test-Dashboard ausprobieren.
 
 ![Gestalten: feste Seite mit Einstellungsfeld](docs/gestalten.png)
 
 ![Gestalten: Raumseite, Änderung für alle Rollläden im Raum](docs/gestalten-raum.png)
+
+![Kartenvorlage gestalten, gezeigt an drei echten Geräten](docs/gestalten-vorlage.png)
 
 ![Gestalten für das Handy: eigene Größe bei gemeinsamen Bausteinen](docs/gestalten-handy.png)
 

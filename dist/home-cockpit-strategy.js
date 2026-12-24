@@ -1,7 +1,10 @@
 /*
  * HomeCockpit – Dashboard-Strategie für Home Assistant
  * ====================================================
- * Version 0.6.0 · Stand 24.12.2026
+ * Version 0.7.0 · Stand 24.12.2026
+ *
+ * Neu in 0.7: Kartenvorlagen, Etagen und Räume und Regeln ohne Textfelder; Ansicht „Alle Räume“ / „Alle Etagen“.
+ *   `areas_off: [Bereich]` = Raum nicht im Dashboard, `icons: { Name: "mdi:…" }` = eigenes Symbol für Etage oder Raum.
  *
  * Neu in 0.6: Regelseiten (`pages`) im Gestalten-Modus und alle Einstellungen hinter dem Zahnrad.
  *   Je Karte: `hc_only: { device: [phone, tablet, pc], system: [ios, android, other] }` = nur dort zeigen,
@@ -56,7 +59,7 @@
  * und ggf. die Raumliste von Home Rhythm per Websocket. Sie schreibt nichts, lädt nichts nach und sendet nichts nach außen.
  */
 
-const VERSION = "0.6.0";
+const VERSION = "0.7.0";
 const LOGO = `<svg class="hclogo" aria-label="HomeCockpit" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="10 20 2790 700"><path fill="#00baba" d="M777.09,701.32l-4.58-320.59,159.85,2.4L476.11,27.59,19.86,383.13l131.46,3.42,5.88,315.74L777.09,701.32ZM469.2,409.08h-92.66v-92.66h92.66V409.08ZM469.2,302.61h-92.66v-92.64h92.66V302.61ZM575.67,409.08h-92.65v-92.66h92.65V409.08ZM575.67,302.61h-92.65v-92.64h92.65V302.61Z"/><g fill="#fff" fill-rule="evenodd"><path d="M652.63,653.71h-352.49c-2.67,0-4.83-2.16-4.83-4.83v-186.81c0-2.67,2.16-4.83,4.83-4.83h352.49c2.67,0,4.83,2.16,4.83,4.83v186.81C657.46,651.55,655.3,653.71,652.63,653.71H652.63ZM304.97,644.04h342.83v-177.14h-342.83V644.04Z"/><path d="M447.04,536.29h-99.64c-2.67,0-4.83-2.16-4.83-4.83,0-30.14,24.52-54.66,54.65-54.66s54.66,24.52,54.66,54.66C451.88,534.13,449.71,536.29,447.04,536.29H447.04ZM352.5,526.62h89.45c-2.42-22.54-21.55-40.15-44.72-40.15C374.05,486.47,354.91,504.08,352.5,526.62Z"/><path d="M397.22,500.29c-2.67,0-4.83-2.16-4.83-4.83v-13.82c0-2.67,2.16-4.84,4.83-4.84s4.84,2.17,4.84,4.84v13.82C402.06,498.13,399.89,500.29,397.22,500.29Z"/><path d="M422.68,510.84c-1.24,0-2.48-.47-3.42-1.42-1.89-1.89-1.89-4.95,0-6.83l9.77-9.78c1.89-1.89,4.95-1.89,6.84,0,1.88,1.89,1.88,4.95,0,6.84l-9.78,9.77C425.15,510.37,423.91,510.84,422.68,510.84Z"/><path d="M371.77,510.84c-1.24,0-2.47-.47-3.42-1.42l-9.77-9.77c-1.89-1.89-1.89-4.95,0-6.84,1.89-1.89,4.95-1.89,6.83,0l9.78,9.78c1.89,1.88,1.89,4.94,0,6.83C374.24,510.36,373.01,510.84,371.77,510.84Z"/><path d="M390.22,536.29c-1.24,0-2.48-.47-3.42-1.42-1.89-1.88-1.89-4.94,0-6.83l14.01-14.02c1.89-1.88,4.95-1.88,6.84,0,1.89,1.89,1.89,4.95,0,6.84l-14.02,14.01C392.69,535.82,391.45,536.29,390.22,536.29Z"/><path d="M605.36,536.29h-99.63c-2.67,0-4.84-2.16-4.84-4.83,0-30.14,24.52-54.66,54.66-54.66s54.65,24.52,54.65,54.66C610.2,534.13,608.03,536.29,605.36,536.29H605.36ZM510.82,526.62h89.45c-2.42-22.54-21.55-40.15-44.73-40.15C532.37,486.47,513.24,504.08,510.82,526.62Z"/><path d="M555.55,500.29c-2.67,0-4.84-2.16-4.84-4.83v-13.82c0-2.67,2.17-4.84,4.84-4.84s4.83,2.17,4.83,4.84v13.82C560.38,498.13,558.21,500.29,555.55,500.29Z"/><path d="M581,510.84c-1.24,0-2.47-.47-3.42-1.42-1.88-1.89-1.88-4.95,0-6.83l9.78-9.78c1.88-1.89,4.94-1.89,6.83,0s1.89,4.95,0,6.84l-9.77,9.77C583.47,510.37,582.23,510.84,581,510.84Z"/><path d="M530.09,510.84c-1.24,0-2.47-.47-3.42-1.42l-9.77-9.77c-1.89-1.89-1.89-4.95,0-6.84,1.89-1.89,4.95-1.89,6.83,0l9.78,9.78c1.89,1.88,1.89,4.94,0,6.83C532.57,510.36,531.33,510.84,530.09,510.84Z"/><path d="M562.55,536.29c-1.23,0-2.47-.47-3.41-1.42l-14.02-14.01c-1.89-1.89-1.89-4.95,0-6.84,1.89-1.88,4.95-1.88,6.83,0l14.02,14.02c1.89,1.89,1.89,4.95,0,6.83C565.03,535.82,563.79,536.29,562.55,536.29Z"/><path d="M363.75,634.14c-2.67,0-4.84-2.16-4.84-4.83v-20.8c0-2.66,2.17-4.83,4.84-4.83s4.83,2.17,4.83,4.83v20.8C368.58,631.98,366.41,634.14,363.75,634.14H363.75ZM363.75,580.67c-2.67,0-4.84-2.17-4.84-4.84v-20.79c0-2.67,2.17-4.83,4.84-4.83s4.83,2.16,4.83,4.83v20.79C368.58,578.5,366.41,580.67,363.75,580.67Z"/><path d="M363.75,613.35c-11.68,0-21.18-9.5-21.18-21.18s9.5-21.17,21.18-21.17,21.17,9.5,21.17,21.17S375.42,613.35,363.75,613.35H363.75ZM363.75,580.67c-6.35,0-11.51,5.16-11.51,11.5s5.16,11.51,11.51,11.51,11.5-5.16,11.5-11.51S370.09,580.67,363.75,580.67Z"/><path d="M413.64,634.14c-2.67,0-4.83-2.16-4.83-4.83v-20.8c0-2.66,2.16-4.83,4.83-4.83s4.83,2.17,4.83,4.83v20.8C418.47,631.98,416.31,634.14,413.64,634.14H413.64ZM413.64,580.67c-2.67,0-4.83-2.17-4.83-4.84v-20.79c0-2.67,2.16-4.83,4.83-4.83s4.83,2.16,4.83,4.83v20.79C418.47,578.5,416.31,580.67,413.64,580.67Z"/><path d="M413.64,613.35c-11.67,0-21.17-9.5-21.17-21.18s9.5-21.17,21.17-21.17,21.17,9.5,21.17,21.17S425.31,613.35,413.64,613.35H413.64ZM413.64,580.67c-6.35,0-11.51,5.16-11.51,11.5s5.16,11.51,11.51,11.51,11.51-5.16,11.51-11.51S419.98,580.67,413.64,580.67Z"/><path d="M546.18,583.08h-40.45c-2.67,0-4.84-2.16-4.84-4.83v-23.21c0-2.67,2.17-4.84,4.84-4.84h40.45c2.67,0,4.83,2.17,4.83,4.84v23.21C551.01,580.92,548.85,583.08,546.18,583.08H546.18ZM510.56,573.42h30.79v-13.55h-30.79S510.56,573.42,510.56,573.42Z"/><path d="M605.36,583.08h-40.45c-2.67,0-4.83-2.16-4.83-4.83v-23.21c0-2.67,2.16-4.84,4.83-4.84h40.45c2.67,0,4.84,2.17,4.84,4.84v23.21C610.2,580.92,608.03,583.08,605.36,583.08H605.36ZM569.75,573.42h30.78v-13.55h-30.78S569.75,573.42,569.75,573.42Z"/><path d="M546.18,628.18h-40.45c-2.67,0-4.84-2.17-4.84-4.84v-23.21c0-2.67,2.17-4.83,4.84-4.83h40.45c2.67,0,4.83,2.16,4.83,4.83v23.21C551.01,626.01,548.85,628.18,546.18,628.18H546.18ZM510.56,618.51h30.79v-13.54h-30.79V618.51Z"/><path d="M605.36,628.18h-40.45c-2.67,0-4.83-2.17-4.83-4.84v-23.21c0-2.67,2.16-4.83,4.83-4.83h40.45c2.67,0,4.84,2.16,4.84,4.83v23.21C610.2,626.01,608.03,628.18,605.36,628.18H605.36ZM569.75,618.51h30.78v-13.54h-30.78V618.51Z"/></g><g fill="currentColor"><path d="M859.31,442.82v108.35h135.71v-108.35h17.51v245.88h-17.51v-122.94h-135.71v122.94h-17.51v-245.88H859.31Z"/><path d="M1114.31,692.72c-45.24,0-80.26-35.39-80.26-90.11,0-59.83,39.4-93.03,82.81-93.03,48.52,0,81.35,36.48,81.35,90.11,0,64.94-44.87,93.03-83.54,93.03H1114.31ZM1115.4,678.13c36.48,0,65.3-32.84,65.3-77.71,0-32.1-17.87-76.24-64.2-76.24s-64.94,39.76-64.94,77.34c0,43.77,27.73,76.61,63.48,76.61H1115.4Z"/><path d="M1218.65,555.55c0-16.05-.37-28.09-1.46-41.95h16.41l1.1,30.64h.73c11.31-20.06,28.09-34.66,56.91-34.66,24.07,0,42.68,16.06,50.34,37.94h.73c4.74-10.21,11.31-18.24,17.88-23.71,11.3-9.12,22.98-14.23,41.58-14.23,17.15,0,57.28,9.49,57.28,75.88v103.24h-17.51v-101.78c0-39.4-15.32-62.74-45.6-62.74-21.89,0-39.04,16.41-45.97,34.65-1.46,5.11-2.92,10.95-2.92,17.51v112.36h-17.51v-109.8c0-31.38-14.96-54.72-43.41-54.72-23.35,0-41.95,18.97-48.52,39.4-1.46,5.1-2.55,10.94-2.55,17.14v107.98h-17.51V555.55Z"/><path d="M1496.99,599.33c0,55.81,30.65,78.07,66.76,78.07,25.54,0,38.67-5.11,48.52-9.86l4.38,13.5c-6.57,3.65-24.44,11.31-55.09,11.31-50.34,0-81.71-36.48-81.71-87.92,0-58.37,33.56-94.85,78.8-94.85,57.27,0,68.21,54,68.21,79.17,0,4.74,0,7.29-.73,10.58H1496.99ZM1608.62,585.46c.37-24.44-9.85-61.28-52.16-61.28-38.67,0-55.09,34.29-58.37,61.28H1608.62Z"/><path d="M1837.87,681.41c-10.58,5.11-33.93,10.94-63.84,10.94-78.07,0-125.5-48.88-125.5-123.67,0-80.98,56.55-129.5,131.7-129.5,29.55,0,50.34,5.83,59.46,10.58l-9.48,35.75c-11.68-5.11-28.09-9.49-48.16-9.49-49.98,0-86.09,31.37-86.09,90.47,0,54,31.37,88.29,85.73,88.29,17.87,0,36.84-3.65,48.88-8.76L1837.87,681.41Z"/><path d="M1938.56,692.72c-49.98,0-89.02-34.3-89.02-91.57s38.31-94.12,91.93-94.12,88.29,37.21,88.29,91.2c0,65.3-45.97,94.49-90.84,94.49H1938.56ZM1940.02,660.25c25.53,0,43.41-24.81,43.41-60.92,0-27.73-12.41-59.83-43.05-59.83s-44.51,31.01-44.51,60.56c0,34.29,17.15,60.19,43.78,60.19H1940.02Z"/><path d="M2191.33,683.23c-9.48,4.38-28.09,9.12-50.34,9.12-55.45,0-91.57-35.75-91.57-90.83s36.48-94.49,98.87-94.49c16.41,0,33.19,3.65,43.41,8.03l-8.03,33.92c-7.29-3.64-17.87-6.93-33.93-6.93-34.29,0-54.72,25.17-54.35,57.64,0,36.48,23.71,57.28,54.35,57.28,15.33,0,26.64-3.29,35.39-6.94L2191.33,683.23Z"/><path d="M2260.39,589.11h.73c4.38-6.93,9.49-14.59,13.86-20.79l43.42-57.28h53.99l-66.03,72.6,75.15,105.06h-55.09l-51.07-78.43-14.96,17.88v60.55h-44.87v-259.37h44.87V589.11Z"/><path d="M2398.54,570.14c0-23.35-.73-42.32-1.46-59.1h39.4l2.19,27.36h.73c13.13-20.06,33.93-31.37,60.92-31.37,40.86,0,74.79,35.02,74.79,90.47,0,64.21-40.5,95.22-80.99,95.22-22.25,0-40.86-9.49-49.98-23.72h-.73v91.94h-44.87V570.14ZM2443.41,614.28c0,4.38.37,8.39,1.1,12.41,4.74,18.24,20.43,31.37,39.76,31.37,28.46,0,45.24-23.71,45.24-58.73,0-31.38-15.32-56.91-44.14-56.91-18.61,0-35.76,13.49-40.5,33.19-.73,3.65-1.46,7.66-1.46,11.31V614.28Z"/><path d="M2626.73,485.51c-14.96,0-24.81-10.95-24.81-24.08,0-13.86,10.22-24.44,25.17-24.44s24.81,10.58,25.18,24.44c0,13.13-9.85,24.08-25.18,24.08H2626.73ZM2604.48,688.7v-177.66h44.87v177.66H2604.48Z"/><path d="M2740.22,465.44v45.6h42.68v33.57h-42.68v78.06c0,21.89,5.84,32.84,22.98,32.84,8.03,0,12.41-.37,17.51-1.83l.73,33.93c-6.56,2.55-18.6,4.74-32.46,4.74-16.79,0-30.28-5.47-38.67-14.59-9.85-10.22-14.23-26.63-14.23-49.98v-83.17h-25.17v-33.57h25.17v-33.19L2740.22,465.44Z"/></g></svg>`;
 const LOG = "[home-cockpit]";
 
@@ -263,7 +266,11 @@ function buildLayout(config, hass) {
     });
   }
 
-  const sortAreas = (ids) => {
+  const offAreas = new Set(asList(config.areas_off).map((a) => resolveId(areasAll, a, "area_id")).filter(Boolean));
+  const ownIcon = (id, name) => byArea(config.icons, { area_id: id, name });
+  floors.forEach((f) => { f.icon = ownIcon(f.floor_id, f.name) || f.icon; });
+  const sortAreas = (all) => {
+    const ids = all.filter((id) => !offAreas.has(id));
     const order = asList(config.area_order).map((a) => resolveId(areasAll, a, "area_id"));
     return [...ids].sort((a, b) => {
       const ia = order.indexOf(a), ib = order.indexOf(b);
@@ -294,7 +301,7 @@ function buildLayout(config, hass) {
       return {
         area_id: id,
         name: area.name,
-        icon: area.icon || "mdi:door",
+        icon: ownIcon(id, area.name) || area.icon || "mdi:door",
         path,
         hand: handPaths.has(path), // Handseite ersetzt die generierte Raumseite
       };
@@ -943,7 +950,7 @@ async function floorCells(parent, floor, hass) {
     // Räume, die Home Rhythm kennt: Raumknopf von Home Rhythm (Symbol → Bedien-Fenster, Fläche → Raumseite).
     // Ein fest eingestellter `room_lead` hat Vorrang.
     if (hrCard && !fixedLead && hrRoomFor(parent, hrMap, a)) {
-      const areaIcon = ((hass.areas || {})[a.area_id] || {}).icon;
+      const areaIcon = byArea(parent.icons, { area_id: a.area_id, name: a.name }) || ((hass.areas || {})[a.area_id] || {}).icon;
       return hrCardConf(parent, a, "knopf", {
         name: a.name, ...(areaIcon ? { icon: areaIcon } : {}),
         navigation_path: absPath(parent, a.path), grid_options: { columns: 6, rows: 1 },
@@ -1089,7 +1096,7 @@ async function explainAll(config, hass) {
   const ctx = { hass, labels: hass._labels || await loadLabels(hass) };
   const { floors } = buildLayout(config, hass);
   const onHand = collectEntityIds([config.views_before, config.views_after, config.room_cards]);
-  const areaInfo = {};
+  const areaInfo = {}, offIds = new Set(asList(config.areas_off).map((a) => resolveId(hass.areas || {}, a, "area_id")));
   floors.forEach((f) => f.areas.forEach((a) => (areaInfo[a.area_id] = { floor: f, area: a })));
   const hrMap = await loadHomeRhythm(hass);
 
@@ -1152,6 +1159,7 @@ async function explainAll(config, hass) {
     }
     else if (detailWhy(e, config)) { status = "detail"; why = detailWhy(e, config); }
     else if (!e.area_id) { status = "missing"; why = "kein Bereich"; }
+    else if (offIds.has(e.area_id)) { status = "ignored"; why = "Raum ist ausgeschaltet"; }
     else if (!e.floor_id && !info) { status = "missing"; why = "Bereich ohne Etage"; }
     else if (!info) { status = "missing"; why = "Etage nicht im Dashboard"; }
     else if (info.area.hand) { status = "missing"; why = `Raum „${info.area.name}“ ist eine Handseite, Entität fehlt dort`; }
@@ -1319,7 +1327,7 @@ class HomeCockpitEditor extends HTMLElement {
 
   async _init() {
     this.attachShadow({ mode: "open" });
-    this.shadowRoot.innerHTML = `<style>${EDITOR_CSS}${DESIGN_CSS}${AUTO_CSS}${LABEL_CSS}</style><div id="root"><div class="wrap"><div class="col">HomeCockpit-Editor lädt …</div></div></div>`;
+    this.shadowRoot.innerHTML = `<style>${EDITOR_CSS}${DESIGN_CSS}${AUTO_CSS}${LABEL_CSS}${TOOL_CSS}</style><div id="root"><div class="wrap"><div class="col">HomeCockpit-Editor lädt …</div></div></div>`;
     this._root = this.shadowRoot.getElementById("root");
     this._sel = { kind: "room", side: "left", i: 0 };
     this._pvEls = [];
@@ -1564,12 +1572,12 @@ class HomeCockpitEditor extends HTMLElement {
       <div class="row"><label for="b-name">Name</label><input id="b-name" data-field="name" value="${esc(b.name || "")}"></div>
       <div class="row"><label for="b-card">Karte</label><select id="b-card" data-field="cardsel">${kindOpts}${tplOpts}</select>
         <button class="b" data-act="pickTemplate">Karte aus Dashboard als Vorlage …</button></div>
-      <div><div class="lbl" style="margin-bottom:6px">Für alle Geräte mit …</div>
+      <div class="ruleold"><div class="lbl" style="margin-bottom:6px">Für alle Geräte mit …</div>
         ${this._ruleGroups(b, "any") || `<div class="small">Keine Regel – passt auf alles${isRoom ? " im Raum" : ""}.</div>`}
         <div class="row" style="margin-top:8px"><button class="b mini" data-act="addGroup" data-key="any">+ ODER-Gruppe</button></div>
         <div class="small" style="margin-top:4px">In einer Gruppe gilt UND, mehrere Werte mit Komma = einer davon.</div>
       </div>
-      <div><div class="lbl" style="margin-bottom:6px">Nicht …</div>
+      <div class="ruleold"><div class="lbl" style="margin-bottom:6px">Nicht …</div>
         ${this._ruleGroups(b, "not")}
         <div class="row" style="margin-top:8px"><button class="b mini" data-act="addGroup" data-key="not">+ Ausschluss</button>
         <span class="small">In HA ausgeblendete und Diagnose-Entitäten sind immer draußen.</span></div>
@@ -2803,7 +2811,7 @@ class HomeCockpitLabels {
 }
 
 const errText = (e) => (e && (e.message || e.code)) || String(e || "unbekannter Fehler");
-const TOOLS = [["seiten", "Seiten und Reihenfolge", "Anordnen, öffnen, neue Seite anlegen", "file-tree-outline"], ["floors", "Etagen und Räume", "Auswahl, Reihenfolge, Pfade, HomeRhythm", "home-floor-0"], ["templates", "Kartenvorlagen", "Ansehen, wo benutzt, löschen", "card-multiple-outline"],
+const TOOLS = [["seiten", "Seiten und Reihenfolge", "Anordnen, öffnen, neue Seite anlegen", "file-tree-outline"], ["floors", "Etagen und Räume", "Ordnen, ein- und ausschalten, Symbol, Adresse", "home-floor-0"], ["templates", "Kartenvorlagen", "Aussehen für eine Art Gerät gestalten", "card-multiple-outline"],
   ["labels", "Labels zuordnen", "Vielen Geräten auf einmal Label und Bereich geben", "label-multiple-outline"], ["unassigned", "Nicht zugeordnet", "Geräte, die nirgends erscheinen, mit Grund", "help-box-outline"], ["import", "Aus Bestand übernehmen", "Seiten aus einem anderen Dashboard holen", "import"], ["raw", "Bauplan ansehen", "Als Text ansehen oder als Datei laden", "code-json"]];
 const DEV_KIND = { phone: ["Handy", "cellphone"], tablet: ["Tablet", "tablet"], pc: ["Computer", "laptop"] }, DEV_SYS = { ios: ["iPhone / iPad", "apple"], android: ["Android", "android"], other: ["Andere", "monitor"] };
 const VIEW_AS = { ipad: ["iPad", "tablet", "ios"], iphone: ["iPhone", "phone", "ios"], atab: ["Android-Tablet", "tablet", "android"], aph: ["Android-Handy", "phone", "android"], pc: ["Computer", "pc", "other"] };
@@ -2828,7 +2836,7 @@ const AUTO_CSS = `
 .cell.aff>.shd{outline:2px dashed var(--primary-color);outline-offset:1px} .cell.dim>hui-card{opacity:.5}
 .tag.own{background:#7b1fa2} .dempty{grid-column:1/-1;color:var(--hc-sub);font-size:14px;padding:4px 10px}
 .sg.sc button{min-height:52px!important} .sg.sc small{display:block;font-weight:400;font-size:12.5px;color:var(--hc-sub)}
-.dp [data-main=block] #main{gap:12px} .dp [data-main=block] .fhead,.dp [data-main=block] .pghead,.dp [data-main=block] [data-act=delPage],.dp [data-main=block] #main>.hint,.dp [data-main=block] #prev>.row,.dp [data-main=block] [data-act=moveBlock],.dp [data-main=block] [data-act=switchSide],.dp [data-main=block] [data-act=delBlock]{display:none}
+.dp [data-main=block] #main{gap:12px} .dp [data-main=block] .fhead,.dp [data-main=block] .pghead,.dp [data-main=block] [data-act=delPage],.dp [data-main=block] #main>.hint,.dp [data-main=block]:not(.any) #prev>.row,.dp [data-main=block] [data-act=moveBlock],.dp [data-main=block] [data-act=switchSide],.dp [data-main=block] [data-act=delBlock]{display:none}
 .dp{grid-template-columns:minmax(0,1fr)} .dp>*,.dp #main,.dp #main>*,.dp #prev{min-width:0;max-width:100%}
 .dp [data-main] #main .row{flex-wrap:wrap} .li{display:flex;align-items:center;gap:8px;border-top:1px solid var(--hc-line);min-height:48px} .li span{flex:1;min-width:0;overflow-wrap:anywhere}
 `;
@@ -2841,6 +2849,15 @@ class HomeCockpitAuto {
   get room() { return this.pg.gen === "room"; }
   /** Ort für „alle hier“: Bereich bzw. Etage */
   get isPage() { return this.pg.gen === "page"; }
+  get all() { return !!this.pg.all; }
+  /** Baustein ohne alles, was nur einzelne Räume oder Geräte betrifft */
+  house(B) { const { by_area, by_entity, extra, hide, order, by_device, ...o } = B || {}; if (by_device) o.by_device = Object.fromEntries(Object.entries(by_device).map(([k, v]) => [k, { card_options: v.card_options }])); return o; }
+  /** Räume bzw. Etagen, die beim Aussehen abweichen (eigene Namen und Symbole zählen nicht) */
+  odd(b) {
+    const B = this.blk(b) || {}, h = this.ed._hass, out = new Set(), M = [B, ...Object.values(B.by_device || {})], room = (id) => ((h.areas || {})[areaOf(h, (h.entities || {})[id] || {})] || {}).name;
+    M.forEach((m) => { Object.keys(m.by_area || {}).forEach((k) => out.add(((h.areas || {})[k] || (h.floors || {})[k] || {}).name || k)); Object.entries(m.by_entity || {}).forEach(([id, l]) => { if (Object.keys(l).some((k) => !["name", "icon"].includes(k))) out.add(b === "rooms" ? id : room(id) || id); }); }); return [...out].sort((x, y) => x.localeCompare(y, "de"));
+  }
+  align(b) { const B = this.blk(b); [B, ...Object.values(B.by_device || {})].forEach((m) => { delete m.by_area; Object.values(m.by_entity || {}).forEach((l) => Object.keys(l).forEach((k) => { if (!["name", "icon"].includes(k)) delete l[k]; })); }); this.tidy(B); }
   /** Raum oder Regelseite: Bausteine mit Regeln (auf der Etage sind es feste Abschnitte) */
   get rule() { return this.pg.gen !== "floor"; }
   /** Bausteine „p0“; nach Räumen gruppiert je Raum ein Feld „p0@bereich“ */
@@ -2882,10 +2899,10 @@ class HomeCockpitAuto {
     for (const [k, v] of Object.entries(patch)) if (k === "grid_options" && v) t[k] = { ...(t[k] || {}), ...v }; else t[k] = v;
     const drop = (s) => { if (!s) return; for (const [k, v] of Object.entries(patch)) { if (k === "grid_options" && v && s[k]) { Object.keys(v).forEach((g) => delete s[k][g]); if (!Object.keys(s[k]).length) delete s[k]; } else delete s[k]; } };
     const slot = (M, sc, id) => this._slot(M, sc, id, false, c.b);
-    if (scope !== "only") drop(slot(L, "only", c.id)); if (scope === "house") drop(slot(L, "here"));
-    const V = base && this.seen(c.b); if (V) ["only", "here", "house"].forEach((x) => drop(slot(V, x, c.id))); // sonst bliebe die Änderung auf dem angesehenen Gerät unsichtbar
+    if (!this.all) { if (scope !== "only") drop(slot(L, "only", c.id)); if (scope === "house") drop(slot(L, "here")); }
+    const V = base && this.seen(c.b); if (V) (this.all ? ["house"] : ["only", "here", "house"]).forEach((x) => drop(slot(V, x, c.id))); // sonst bliebe die Änderung auf dem angesehenen Gerät unsichtbar
     // Was ohnehin gilt, nicht noch einmal speichern – sonst hieße die Karte „eigen“, obwohl nichts abweicht
-    const under = (M, id) => [...(scope === "house" ? [] : [M.card_options]), ...(scope === "only" ? [slot(M, "here")] : [])], eff = (x) => mergeLook(x.base || {}, ...(base ? [] : [B.card_options, slot(B, "here"), slot(B, "only", x.id)]), ...under(L)), peers = scope === "only" ? [c] : this.seq(c.b).filter((x) => x.base);
+    const under = (M, id) => [...(scope === "house" ? [] : [M.card_options]), ...(scope === "only" ? [slot(M, "here")] : [])], eff = (x) => mergeLook(x.base || {}, ...(base ? [] : this.all ? [B.card_options] : [B.card_options, slot(B, "here"), slot(B, "only", x.id)]), ...under(L)), peers = scope === "only" ? [c] : this.seq(c.b).filter((x) => x.base);
     const idle = (v, f) => peers.every((x) => JSON.stringify(f(eff(x)) ?? null) === JSON.stringify(v ?? null));
     for (const k of Object.keys(patch)) {
       if (k === "grid_options" && t[k]) { for (const g of Object.keys(t[k])) if (idle(t[k][g], (e) => (e.grid_options || {})[g])) delete t[k][g]; if (!Object.keys(t[k]).length) delete t[k]; }
@@ -2921,7 +2938,12 @@ class HomeCockpitAuto {
   // ---- Bühne
   async _build() {
     const h = this.ed._hass, out = [], cfg = this.devCfg, gone = (B, r) => { const x = asList(((B.by_device || {})[cfg._dev.device] || {}).hide); return [...r.hidden, ...r.hits.filter((e) => x.includes(e.entity_id))]; };
-    if (this.room) {
+    if (this.room && this.all) {
+      const hrMap = await loadHomeRhythm(h), all = collectEntities(h), rooms = buildLayout(cfg, h).floors.flatMap((f) => f.areas.filter((a) => !a.hand)).map((a) => (h.areas || {})[a.area_id]), plans = rooms.map((a) => ({ a, p: planRoom(cfg, a, this.ed._ctx, all, hrRoomFor(cfg, hrMap, a)) })); this.plan = plans[0].p; this.stat = { rooms: rooms.length, n: {} };
+      for (const side of ["left", "right"]) { const col = { side, blocks: [] }; out.push(col); const off = side === "left" ? 0 : this.plan.left.length;
+        for (const [i, B] of asList(cfg.room[side]).entries()) { const b = side + i, H = this.house(B), hits = plans.map(({ a, p }) => ({ a, l: (p.result[off + i] || { hits: [] }).hits })).filter((x) => x.l.length), ex = [...hits.map((x) => ({ a: x.a, e: x.l[0] })), ...hits.flatMap((x) => x.l.slice(1).map((e) => ({ a: x.a, e })))].slice(0, B.card === "entities" ? 1 : 2); this.stat.n[b] = hits.length; const cells = [];
+          for (const { a, e } of ex) (await blockCells(H, [e], a, cfg)).forEach((c, n) => cells.push({ ...c, b, k: `${b}|${c.id ?? "#" + n}`, hits: c.id ? null : [e] })); col.blocks.push({ b, B, hidden: [], cells }); } }
+    } else if (this.room) {
       const hrMap = await loadHomeRhythm(h), area = (h.areas || {})[this.pg.area.area_id]; if (!area) return [];
       const plan = planRoom(cfg, area, this.ed._ctx, collectEntities(h), hrRoomFor(cfg, hrMap, area)); this.plan = plan;
       const hand = byArea(cfg.room_cards, area) || {}, fixed = (cards, tag, b) => devList({ cards: asList(cards) }, cfg._dev).map((card, i) => ({ k: `${b}|${i}`, b, id: null, card, tag, lock: true }));
@@ -2947,7 +2969,7 @@ class HomeCockpitAuto {
         } else out.push({ blocks: [{ b: "p" + i, B, hidden, cells: await cells(B, hits, null, "p" + i) }] });
       }
     } else {
-      const f = await floorCells(cfg, this.pg.floor, h), mk = (b, l) => ({ b, B: this.blk(b), cells: l.map((c) => ({ ...c, b, k: `${b}|${c.id}` })) });
+      const f = await floorCells(this.all ? { ...cfg, floor_rooms: this.house(cfg.floor_rooms), floor_open: this.house(cfg.floor_open) } : cfg, this.pg.floor, h), mk = (b, l) => ({ b, B: this.blk(b), cells: l.map((c) => ({ ...c, b, k: `${b}|${c.id}` })) });
       out.push({ side: "left", blocks: [mk("rooms", f.rooms)] }); if (cfg.floor_openings !== false) out.push({ side: "right", blocks: [mk("open", f.open)] });
     }
     return out;
@@ -2955,16 +2977,16 @@ class HomeCockpitAuto {
   async stage() {
     const d = this.d, stamp = (d._stamp = (d._stamp || 0) + 1), cols = await this._build(); if (stamp !== d._stamp || !d.active || !d.auto) return;
     d._old = d.pool; d.pool = new Map(); d.live = new Set(); this.cells = new Map(); this.n = null; this.cols = cols;
-    const n = (d.nCols = d._cols()), box = document.createElement("div"); box.className = "dcont"; box.style.gridTemplateColumns = `repeat(${n},minmax(0,1fr))`; box.style.maxWidth = n * 500 + (n - 1) * 32 + "px";
+    d._$(".dstage").classList.toggle("all", this.all); const n = (d.nCols = d._cols()), box = document.createElement("div"); box.className = "dcont"; box.style.gridTemplateColumns = `repeat(${n},minmax(0,1fr))`; box.style.maxWidth = n * 500 + (n - 1) * 32 + "px";
     for (const col of cols) {
-      const c = document.createElement("div"); c.className = "dcol"; box.appendChild(c);
+      const c = document.createElement("div"); c.className = "dcol"; if (this.all && this.room) c.dataset.l = "col:" + col.side; box.appendChild(c);
       for (const x of col.blocks) {
         const el = document.createElement("section"); el.className = "dblk"; el.dataset.b = this.base(x.b);
-        if (!x.lock) el.innerHTML = `<button class="dsh${x.B.heading === false || x.B.card === "entities" ? " ghosted" : ""}" data-d="blk" data-b="${this.base(x.b)}"><span>${x.title ? esc(x.title) + ` <small>${esc(this.name(x.b))}</small>` : esc(this.rule || x.b === "open" ? this.name(x.b) : this.pg.title)}${x.B.card === "entities" ? " <small>Titel steht in der Karte</small>" : x.B.heading === false ? " <small>ohne Überschrift</small>" : ""}</span><ha-icon icon="mdi:pencil" style="--mdc-icon-size:18px"></ha-icon></button>`;
-        const g = document.createElement("div"); g.className = "dgrid"; if (!x.lock) g.dataset.l = x.b; el.appendChild(g); c.appendChild(el);
+        if (!x.lock) el.innerHTML = `<button class="dsh${x.B.heading === false || x.B.card === "entities" ? " ghosted" : ""}" data-d="blk" data-b="${this.base(x.b)}"><span>${x.title ? esc(x.title) + ` <small>${esc(this.name(x.b))}</small>` : esc(this.rule || x.b === "open" ? this.name(x.b) : this.pg.title)}${x.B.card === "entities" ? " <small>Titel steht in der Karte</small>" : x.B.heading === false ? " <small>ohne Überschrift</small>" : ""}</span>${this.all && this.stat && this.room ? `<small>in ${this.stat.n[x.b] || 0} von ${this.stat.rooms} Räumen</small>` : ""}<ha-icon icon="mdi:pencil" style="--mdc-icon-size:18px"></ha-icon>${this.all && this.room ? `<span class="bgrip" data-bg><ha-icon icon="mdi:drag"></ha-icon></span>` : ""}</button>`;
+        const g = document.createElement("div"); g.className = "dgrid"; if (!x.lock && !this.all) g.dataset.l = x.b; el.appendChild(g); c.appendChild(el);
         x.cells.forEach((cell) => { this.cells.set(cell.k, cell); g.appendChild(this._cell(cell)); });
-        if (!x.lock && !x.cells.length) g.insertAdjacentHTML("beforeend", `<div class="dempty">${this.room ? "Hier passt kein Gerät dieses Raums. Der Abschnitt wird ausgeblendet." : this.rule ? "Kein Gerät passt zur Regel. Der Abschnitt wird ausgeblendet." : "Nichts vorhanden."}</div>`);
-        if (!x.lock && (x.cells.length || !this.rule)) g.insertAdjacentHTML("beforeend", `<button class="dadd" data-d="add" data-l="${x.b}"><ha-icon icon="mdi:plus"></ha-icon>Karte</button>`);
+        if (!x.lock && !x.cells.length) g.insertAdjacentHTML("beforeend", `<div class="dempty">${this.all ? "In keinem Raum passt ein Gerät." : this.room ? "Hier passt kein Gerät dieses Raums. Der Abschnitt wird ausgeblendet." : this.rule ? "Kein Gerät passt zur Regel. Der Abschnitt wird ausgeblendet." : "Nichts vorhanden."}</div>`);
+        if (!x.lock && !this.all && (x.cells.length || !this.rule)) g.insertAdjacentHTML("beforeend", `<button class="dadd" data-d="add" data-l="${x.b}"><ha-icon icon="mdi:plus"></ha-icon>Karte</button>`);
       }
       if (this.room) c.insertAdjacentHTML("beforeend", `<div><button class="db" data-d="ablk" data-side="${col.side}"><ha-icon icon="mdi:plus"></ha-icon>Baustein</button></div>`);
     }
@@ -2982,7 +3004,7 @@ class HomeCockpitAuto {
     e.classList.toggle("gone", !showsOn(x.only, this.d.asDev));
     const tag = x.tag ? ["c", x.tag] : x.only ? ["c", "nur " + onlyText(x.only)] : devOwn ? ["own", `am ${DEV_KIND[dk][0]} anders`] : x.extra ? ["c", "fest"] : st !== undefined && st !== null && x.id ? ["c", x.b === "open" ? "nur wenn offen" : `nur wenn „${st}“`] : own ? ["own", "eigen"] : null;
     if (tag) e.insertAdjacentHTML("beforeend", `<span class="tag ${tag[0]}">${esc(tag[1])}</span>`);
-    e.insertAdjacentHTML("beforeend", `<div class="shd" tabindex="0" role="button" aria-label="${esc(this.label(x))}"></div>${x.lock || (!x.id && !x.extra) ? "" : `<span class="grip" data-grip></span><span class="rs" data-rs></span>`}`);
+    e.insertAdjacentHTML("beforeend", `<div class="shd" tabindex="0" role="button" aria-label="${esc(this.label(x))}"></div>${x.lock || (!x.id && !x.extra) ? "" : `${this.all ? "" : `<span class="grip" data-grip></span>`}<span class="rs" data-rs></span>`}`);
     return e;
   }
   label(x) { return x.tag === "HomeRhythm" ? "HomeRhythm-Karte" : x.id && !x.extra && !this.room && x.b === "rooms" ? x.id : this.d.label(x.card); }
@@ -3020,6 +3042,7 @@ class HomeCockpitAuto {
     return l.length ? `<div><span class="l">Ausgeblendet</span>${l.map(([b, i, n]) => `<div class="li"><span>${esc(n)}</span><button class="db" data-d="ashow" data-b="${b}" data-v="${esc(i)}">Zeigen</button></div>`).join("")}</div>` : "";
   }
   _scope(x) {
+    if (this.all) { const o = this.odd(x.b); return `<div class="say">Gilt für <b>${this.room ? "alle Räume" : "alle Etagen"}</b>.${o.length ? ` ${esc(o.join(", "))} ${o.length === 1 ? "weicht" : "weichen"} ab und ${o.length === 1 ? "bleibt" : "bleiben"} so.` : ""}</div>`; }
     const T = this.isPage ? ["Nur diese", "Dieser Raum", "Alle hier"] : this.room ? ["Nur diese", "Alle hier", "Alle im Haus"] : x.b === "rooms" ? ["Nur dieser", "Diese Etage", "Alle Etagen"] : ["Nur dieses", "Diese Etage", "Alle Etagen"], n = [1, this.same(x), this.same(x, true)], lv = this.isPage && !this.placeOf(x.b) ? ["only", "house"] : ["only", "here", "house"], w = (k) => (k === 1 ? "Karte" : "Karten");
     const M = this.lay(x.b), own = (M.by_entity || {})[x.id], sty = own && Object.keys(own).some((k) => !["name", "icon"].includes(k)), oth = this.scope === "only" ? 0 : this.seq(x.b).filter((c) => c.id !== x.id && Object.keys((M.by_entity || {})[c.id] || {}).some((k) => !["name", "icon"].includes(k))).length;
     return `<div><span class="l">Änderungen gelten für</span><div class="sg sc" role="group">${lv.map((v) => { const i = ["only", "here", "house"].indexOf(v); return `<button data-d="ascope" data-v="${v}" aria-pressed="${this.scope === v}">${T[i]}<small>${n[i]} ${w(n[i])}</small></button>`; }).join("")}</div>
@@ -3032,11 +3055,11 @@ class HomeCockpitAuto {
       + d._onlyForm(x.only) + d._sizeCtl(c, cell && cell.querySelector(":scope>hui-card"), !auto && c.grid_options)
       + (st === "tile" ? `<div><span class="l">Farbe</span><div class="cw">${TILE_COLORS.map(([v, l]) => `<button data-d="color" data-v="${v}" aria-pressed="${(c.color || "") === v}" aria-label="${l}" title="${l}"><i style="background:${v === "primary" ? "#009ac7" : v ? `var(--${v}-color)` : "conic-gradient(#f5a300 50%,#78868e 0)"}"></i></button>`).join("")}</div></div>` : "")
       + (st === "tile" ? d._tg("!hide_state", "Zustand anzeigen", !c.hide_state) + d._tg("vertical", "Symbol über dem Text", c.vertical) + (fe && !room ? d._tg("features", fe[0], asList(c.features).length) : "") : "")
-      + d._in("name:name", `Name${auto ? " (nur diese Karte)" : ""}`, auto ? ((B.by_entity || {})[x.id] || {}).name : c.name, "text", auto ? this._autoName(x) : fn) + (["tile", "button", "sensor", "custom:bubble-card"].includes(st) || "icon" in c ? `<div><span class="l">Symbol${auto ? " (nur diese Karte)" : ""}</span><div data-icon></div></div>` : "")
-      + `<div><span class="l">Platz</span><div class="rw">${d._b("mv", "arrow-up", "Früher", 'data-n="-1"')}${d._b("mv", "arrow-down", "Später", 'data-n="1"')}${d._b("dup", "content-duplicate", "Duplizieren")}${d._b("cpy", "content-copy", "Kopieren nach …")}${auto ? d._b("ahide", "eye-off-outline", "Ausblenden") : d._b("del", "delete-outline", "Entfernen")}</div></div>`
-      + (dv ? (dOwn ? d._b("areset", "restore", "Wieder wie auf allen Geräten") : "") : auto && ((B.by_entity || {})[x.id] || inc) ? d._b("areset", "restore", "Wieder automatisch gestalten") : "")
-      + `<details data-det="ha"><summary>Alle Einstellungen dieser Karte</summary>${auto ? `<div class="nt" style="margin-bottom:8px">Gilt für die Auswahl oben. Das Gerät selbst kommt aus der Regel.</div>` : ""}<div data-ha></div></details>`
-      + (auto ? `<details><summary>Warum ist diese Karte hier?</summary><div class="nt" style="margin-bottom:10px">${this._why(x)}</div>${this.rule ? `<button class="db" data-d="blk" data-b="${x.b}"><ha-icon icon="mdi:filter-variant"></ha-icon>Regel und Kartenart ändern</button>` : ""}</details>` : "");
+      + (this.all ? "" : d._in("name:name", `Name${auto ? " (nur diese Karte)" : ""}`, auto ? ((B.by_entity || {})[x.id] || {}).name : c.name, "text", auto ? this._autoName(x) : fn) + (["tile", "button", "sensor", "custom:bubble-card"].includes(st) || "icon" in c ? `<div><span class="l">Symbol${auto ? " (nur diese Karte)" : ""}</span><div data-icon></div></div>` : "")
+      + `<div><span class="l">Platz</span><div class="rw">${d._b("mv", "arrow-up", "Früher", 'data-n="-1"')}${d._b("mv", "arrow-down", "Später", 'data-n="1"')}${d._b("dup", "content-duplicate", "Duplizieren")}${d._b("cpy", "content-copy", "Kopieren nach …")}${auto ? d._b("ahide", "eye-off-outline", "Ausblenden") : d._b("del", "delete-outline", "Entfernen")}</div></div>`)
+      + (this.all ? "" : dv ? (dOwn ? d._b("areset", "restore", "Wieder wie auf allen Geräten") : "") : auto && ((B.by_entity || {})[x.id] || inc) ? d._b("areset", "restore", "Wieder automatisch gestalten") : "")
+      + `<details data-det="ha"><summary>Alle Einstellungen dieser Karte</summary>${auto ? `<div class="nt" style="margin-bottom:8px">${this.all ? "Gilt überall. Name und Symbol änderst du beim einzelnen Gerät." : "Gilt für die Auswahl oben. Das Gerät selbst kommt aus der Regel."}</div>` : ""}<div data-ha></div></details>`
+      + (auto && !this.all ? `<details><summary>Warum ist diese Karte hier?</summary><div class="nt" style="margin-bottom:10px">${this._why(x)}</div>${this.rule ? `<button class="db" data-d="blk" data-b="${x.b}"><ha-icon icon="mdi:filter-variant"></ha-icon>Regel und Kartenart ändern</button>` : ""}</details>` : "");
   }
   _autoName(x) { const c = { ...x.card }; if (!this.room && x.b === "rooms") return x.id; const e = this.plan && this.plan.ents.find((q) => q.entity_id === x.id); return (e && shortName(e.name, (this.placeOf(x.b) || {}).name, this.cfg.shorten_names !== false)) || (e && e.name) || ((this.ed._hass.states[c.entity] || {}).attributes || {}).friendly_name || ""; }
   _why(x) {
@@ -3056,17 +3079,17 @@ class HomeCockpitAuto {
       <div><span class="l">Platz in der Liste</span><div class="rw">${d._b("armv", "arrow-up", "Früher", 'data-n="-1"')}${d._b("armv", "arrow-down", "Später", 'data-n="1"')}${d._b("ahide", "eye-off-outline", "Ausblenden")}</div></div>`;
   }
   _pBlk(b) {
-    const d = this.d, B = this.blk(b); if (!B) return ""; const hd = `<button class="tg" role="switch" aria-checked="${B.heading !== false}" data-d="abhead">Überschrift zeigen<i></i></button>`;
-    if (!this.rule) return d._head(b === "rooms" ? "Raumknöpfe" : this.name(b), "Gilt für alle Etagen") + (b === "open" ? d._in("blk:name", "Überschrift", B.name, "text", "Offen") : "") + hd + `<div class="nt">${b === "rooms" ? "Ein Knopf für jeden Raum der Etage. Welche Etagen es gibt, stellst du über das Zahnrad ein." : "Fenster und Türen dieser Etage, nur solange sie offen sind."}</div>` + this._hiddenList();
+    const d = this.d, B = this.blk(b); if (!B) return ""; const hd = `<button class="tg" role="switch" aria-checked="${B.heading !== false}" data-d="abhead">Überschrift zeigen<i></i></button>`, od = this.isPage ? [] : this.odd(b), odd = !od.length ? "" : `<div class="say"><b>${esc(od.join(", "))} ${od.length === 1 ? "weicht" : "weichen"} ab.</b> Dort hast du ein eigenes Aussehen eingestellt.</div>${this.all ? d._b("aalign", "format-align-justify", "An die Vorlage angleichen") : ""}`;
+    if (!this.rule) return d._head(b === "rooms" ? "Raumknöpfe" : this.name(b), "Gilt für alle Etagen") + (b === "open" ? d._in("blk:name", "Überschrift", B.name, "text", "Offen") : "") + hd + `<div class="nt">${b === "rooms" ? "Ein Knopf für jeden Raum der Etage. Welche Etagen es gibt, stellst du über das Zahnrad ein." : "Fenster und Türen dieser Etage, nur solange sie offen sind."}</div>` + odd + this._hiddenList();
     return d._head(B.name || "(ohne Name)", this.room ? "Baustein, gilt für alle Räume" : "Baustein auf dieser Seite") + (B.shared && / \(Kopie\)$/.test(B.name || "") ? `<div class="nt">Die Kopie zeigt dieselben Geräte noch einmal. Kartenart oder Regel kannst du hier ändern.</div>` : "")
       + `<div><span class="l">Platz</span><div class="rw">${d._b("abmv", "arrow-up", "Nach oben", 'data-n="-1"')}${d._b("abmv", "arrow-down", "Nach unten", 'data-n="1"')}${this.room ? d._b("abside", "arrow-left-right", "Andere Spalte") : ""}${d._b("abdup", "content-duplicate", "Duplizieren")}${d._b("abdel", "delete-outline", "Entfernen")}</div></div>`
-      + this._hiddenList() + `<div data-main="block"></div>`;
+      + odd + d.R.html() + (B.card === "template" && (this.cfg.templates || {})[B.template] ? d._b("agotpl", "palette-outline", `Vorlage „${esc(this.cfg.templates[B.template].label)}“ gestalten`) : "") + this._hiddenList() + `<div data-main="block" class="${d.R.old ? "showold" : ""}${this.all ? " any" : ""}"></div>`;
   }
 
   // ---- Bausteine des Editor-Tabs und von HA einsetzen
   mount(p) {
     const d = this.d, ed = this.ed, s = d.sel, m = p.querySelector("[data-main=block]");
-    if (m) { const [side, i] = this.ref(this.base(s.b)) || []; if (this.isPage) ed._sel = s.page ? { kind: "page", p: this.pg.p } : { kind: "pblock", p: this.pg.p, i }; else { ed._sel = { kind: "room", side, i }; ed._sampleArea = this.pg.area.area_id; } m.append(ed._root.querySelector("#main"), ed._root.querySelector("#prev")); d._mainIn = true; ed._renderMain(); if (s.page) ed._root.querySelector("#prev").innerHTML = ""; else ed._renderPreview(); }
+    if (m) { const [side, i] = this.ref(this.base(s.b)) || []; if (this.isPage) ed._sel = s.page ? { kind: "page", p: this.pg.p } : { kind: "pblock", p: this.pg.p, i }; else { ed._sel = { kind: "room", side, i }; ed._sampleArea = this.all ? null : this.pg.area.area_id; } m.append(ed._root.querySelector("#main"), ed._root.querySelector("#prev")); d._mainIn = true; ed._renderMain(); if (s.page) ed._root.querySelector("#prev").innerHTML = ""; else ed._renderPreview(); }
     const ic = p.querySelector("[data-icon]");
     if (ic) {
       const row = ic.dataset.icon === "row", x = row ? null : this.cell(s.k), cur = row ? ((this.blk(s.b2).by_entity || {})[s.ent] || {}).icon : x.card.icon;
@@ -3082,13 +3105,13 @@ class HomeCockpitAuto {
     this.d._haMount(box, clone(x.card), (conf) => {
       if (x.extra) { const p = clone(conf); Object.keys(before).forEach((q) => { if (!(q in p)) p[q] = null; }); before = clone(conf); this.exSet(x.extra.card, p); this.d.changed("ha", false); return; }
       const diff = {}; for (const q of new Set([...Object.keys(before), ...Object.keys(conf)])) if (!["entity", "type", "visibility"].includes(q) && JSON.stringify(before[q]) !== JSON.stringify(conf[q])) diff[q] = conf[q] === undefined ? null : clone(conf[q]);
-      before = clone(conf); const solo = {}; for (const q of ["name", "icon"]) if (q in diff) { solo[q] = diff[q]; delete diff[q]; }
+      before = clone(conf); const solo = {}; for (const q of ["name", "icon"]) if (q in diff) { if (!this.all) solo[q] = diff[q]; delete diff[q]; }
       if (Object.keys(solo).length) this.set(solo, "only"); if (Object.keys(diff).length) this.set(diff); if (Object.keys(solo).length || Object.keys(diff).length) this.d.changed("ha", false);
     });
   }
 
   // ---- Bedienung
-  select(k) { const x = this.cell(k); if (!x) return; if (!this.d.sel || this.d.sel.k !== k) this.scope = "only"; this.d.sel = { k }; this.d.sub = null; this.d.q = ""; this.mark(); this.d._panel(); this.d._show(); }
+  select(k) { const x = this.cell(k); if (!x) return; if (this.all) this.scope = "house"; else if (!this.d.sel || this.d.sel.k !== k) this.scope = "only"; this.d.sel = { k }; this.d.sub = null; this.d.q = ""; this.mark(); this.d._panel(); this.d._show(); }
   raw(x) { return clone(x.extra ? x.extra.card : { ...x.card, ...(x.only ? { hc_only: x.only } : {}) }); }
   addExtra(b, card, after) { const id = this.xid(), l = this.seq(b), x = { id, card }; if (after) x.after = after; else if (l.length && l[l.length - 1].id !== null) x.after = l[l.length - 1].id; this.extras(b, true).push(x); this.d.sub = null; this.d.sel = { k: `${b}|${id}` }; this.scope = "only"; this.d.changed(); return id; }
   move(k, b, before) { // before: Kennung oder null = ans Ende
@@ -3116,6 +3139,8 @@ class HomeCockpitAuto {
       case "aspread": { const o = (this.lay(x.b).by_entity || {})[x.id], p = clone(o); delete p.name; delete p.icon; this.set(p); done(); D.toast("Übernommen."); return true; }
       case "areset": if (D.dev !== "all") { if (x.extra) D.putDev(x.extra.card, D.dev, null); else { const L = this.lay(x.b); if (L.by_entity) delete L.by_entity[x.id]; this.tidy(this.blk(x.b)); } done(); return true; }
       { const B = this.blk(x.b), o = (B.by_entity || {})[x.id]; if (o) delete B.by_entity[x.id]; if (B.include) B.include = B.include.filter((i) => i !== x.id); this.tidy(B); done(); return true; }
+      case "aalign": this.align(s.b); done(); D.toast("Angeglichen. Eigene Namen, Symbole und feste Karten sind geblieben."); return true;
+      case "agotpl": D.X.t = this.blk(s.b).template; D.tool = "templates"; D.sel = null; D.render(); scrollTo(0, 0); return true;
       case "pcol": this.cfg.pages[this.pg.p].max_columns = +d.v; done(); return true;
       case "apmv": { const l = this.cfg.pages, i = this.pg.p, j = i + +d.n; if (j < 0 || j >= l.length) return true; [l[i], l[j]] = [l[j], l[i]]; D.commit(); D.render(); return true; }
       case "apdup": { const l = this.cfg.pages, i = this.pg.p, n = clone(l[i]); n.title = `${n.title} (Kopie)`; n.path = D.newPath(`${this.pg.path}-kopie`); l.splice(i + 1, 0, n); D.commit(); D._go(n.path); D.sel = { page: 1 }; D.toast("Seite dupliziert, mit eigenem Pfad."); return true; }
@@ -3158,8 +3183,13 @@ class HomeCockpitAuto {
     else if (k === "name:name" && x) { if (x.extra) this.exSet(x.extra.card, { name: v || null }); else if (v) this.set({ name: v }, "only"); else this._clean(x, "name"); }
   }
   down(e) {
+    const bg = e.target.closest("[data-bg]"); if (bg) {
+      const sec = bg.closest(".dblk"), from = this.at(sec.dataset.b); e.preventDefault();
+      this.d._drag(e, sec, this.name(sec.dataset.b), ".dblk", (box, over, after) => { const side = box.dataset.l.slice(4); return { side, i: over ? this.at(over.dataset.b).i + (after ? 1 : 0) : this.cfg.room[side].length }; }, (to) => {
+        const B = from.list[from.i], T = this.cfg.room[to.side], same = T === from.list; if (same && (to.i === from.i || to.i === from.i + 1)) return; from.list.splice(from.i, 1); const i = same && to.i > from.i ? to.i - 1 : to.i; T.splice(i, 0, B); this.d.sel = { b: to.side + i }; this.d.sub = null; this.d.changed(); }); return;
+    }
     const el = e.target.closest(".cell[data-k]"), rs = e.target.closest("[data-rs]"), grip = e.target.closest("[data-grip]"); if (!el || (!rs && !grip && (e.pointerType !== "mouse" || !e.target.classList.contains("shd")))) return;
-    const x = this.cell(el.dataset.k); if (!x || x.lock || (!x.id && !x.extra)) return;
+    const x = this.cell(el.dataset.k); if (!x || x.lock || (!x.id && !x.extra) || (this.all && !rs)) return;
     if (rs) { this.d._resize(e, el, this.d.opts(x.card, el.querySelector(":scope>hui-card")), (p) => { this.set({ grid_options: p }); this.d.changed(); }); return; }
     this.d._drag(e, el, this.label(x), ".cell[data-k]", (box, over, after) => {
       const b = box.dataset.l; if (!over) return { b, before: null }; const o = this.cell(over.dataset.k); if (!o || o.b !== b) return null;
@@ -3168,10 +3198,223 @@ class HomeCockpitAuto {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Regel als Satz (seit 0.7.0): „Zeige alle Lichter mit Label Stimmung“ – Wörter antippen statt Textfelder
+// ---------------------------------------------------------------------------
+
+const DOMAIN_MANY = { light: "Lichter", switch: "Schalter", cover: "Rollläden", climate: "Thermostate", sensor: "Messwerte", binary_sensor: "Melder", media_player: "Medienspieler", fan: "Lüfter", camera: "Kameras", lock: "Schlösser", button: "Tasten", number: "Zahlenwerte", select: "Auswahllisten", valve: "Ventile", vacuum: "Saugroboter", input_boolean: "Helfer (an/aus)", input_number: "Helfer (Zahl)", input_select: "Helfer (Auswahl)", scene: "Szenen", script: "Skripte", automation: "Automationen", humidifier: "Luftbefeuchter", water_heater: "Warmwasserbereiter", siren: "Sirenen", calendar: "Kalender", weather: "Wetter", person: "Personen", update: "Updates", timer: "Timer", event: "Ereignisse", alarm_control_panel: "Alarmanlagen" };
+const CLASS_NAMES = { window: "Fenster", door: "Tür", garage_door: "Garagentor", opening: "Öffnung", temperature: "Temperatur", humidity: "Luftfeuchte", battery: "Batterie", power: "Leistung", energy: "Energie", motion: "Bewegung", occupancy: "Anwesenheit", smoke: "Rauch", moisture: "Nässe", illuminance: "Helligkeit", carbon_dioxide: "CO₂", pressure: "Druck", atmospheric_pressure: "Luftdruck", shutter: "Rollladen", blind: "Jalousie", curtain: "Vorhang", awning: "Markise", garage: "Garage", outlet: "Steckdose", connectivity: "Verbindung", problem: "Problem", gas: "Gas", water: "Wasser", wind_speed: "Windgeschwindigkeit", signal_strength: "Signalstärke", voltage: "Spannung", current: "Strom", plug: "Stecker", running: "Läuft", tamper: "Sabotage", timestamp: "Zeitpunkt" };
+const RULE_FIELDS = [["domain", "Art", ""], ["device_class", "Klasse", "der Klasse"], ["label", "Label", "mit Label"], ["area", "Raum", "im Raum"], ["floor", "Etage", "auf der Etage"], ["name_contains", "Stichwort", "mit dem Wort"], ["integration", "Integration", "aus"]];
+
+class HomeCockpitRule {
+  constructor(d) { this.d = d; this.old = false; }
+  /** Baustein, dessen Regel gerade offen ist – im Raum, auf einer Regelseite oder mitten in einer festen Seite */
+  get block() { const d = this.d, s = d.sel; if (!s) return null; if (d.auto) return s.b ? d.A.blk(s.b) : null; const c = s.p && d.get(s.p); return c && c.type === BLOCK_CARD ? c.block : null; }
+  get inRoom() { return !!(this.d.auto && this.d.A.room); }
+  get ents() { const cfg = this.d.cfg, h = this.d.ed._hass, rooms = this.inRoom ? new Set(buildLayout(cfg, h).floors.flatMap((f) => f.areas.map((a) => a.area_id))) : null; return collectEntities(h).filter((e) => !excludedWhy(e, cfg) && (!rooms || rooms.has(e.area_id))); }
+  _id(f, v) { const h = this.d.ed._hass; return f === "label" ? lower(this.d.ed._ctx.labels[lower(v)] || v) : f === "area" ? resolveId(h.areas || {}, v, "area_id") || v : f === "floor" ? resolveId(h.floors || {}, v, "floor_id") || v : v; }
+  word(f, v) {
+    const h = this.d.ed._hass, id = this._id(f, v); if (f === "domain") return DOMAIN_MANY[v] || v; if (f === "device_class") return CLASS_NAMES[v] || ["sensor", "binary_sensor", "cover", "number", "switch"].map((x) => h.localize && h.localize(`component.${x}.entity_component.${v}.name`)).find(Boolean) || v;
+    if (f === "label") return (asList(this.d.L.reg).find((l) => lower(l.label_id) === id) || {}).name || v; if (f === "area") return ((h.areas || {})[id] || {}).name || v; if (f === "floor") return ((h.floors || {})[id] || {}).name || v; return f === "name_contains" ? `„${v}“` : v;
+  }
+  html() {
+    const b = this.block; if (!b) return ""; if (!this.d.L.reg && !this._ask) { this._ask = true; this.d.L.open().then(() => { if (this.d.active && !this.d.tool && !this.d.sub && this.block) this.d._panel(); }); }
+    const chip = (k, g, f, txt) => `<button class="rc${k === "not" ? " no" : ""}" data-d="rl" data-k="${k}" data-g="${g}" data-f="${f}">${esc(txt)}</button>`;
+    const line = (g, i, k) => { const words = (f) => asList(g[f]).map((v) => this.word(f, v)).join(" oder ");
+      return chip(k, i, "domain", g.domain ? words("domain") : "Geräte") + RULE_FIELDS.slice(1).filter(([f]) => asList(g[f]).length).map(([f, , t]) => ` ${t} ${chip(k, i, f, words(f))}`).join("") + (g.entity_id ? ` <span class="nt">und nur ${asList(g.entity_id).length} bestimmte</span>` : "") + ` <button class="rc ad" data-d="rl" data-k="${k}" data-g="${i}" data-f="+">+ Merkmal</button>`; };
+    const any = asList(b.any), not = asList(b.not);
+    return `<div class="rsen"><span class="l">Regel</span><div class="rs1">Zeige alle ${any.length ? any.map((g, i) => (i ? `<div class="ro1">oder alle</div>` : "") + line(g, i, "any")).join("") : line({}, 0, "any")}${this.inRoom ? ` <span class="nt" style="white-space:nowrap;line-height:1.4">in jedem Raum</span>` : ""}${not.map((g, i) => `<div class="ro1">aber nicht</div>${line(g, i, "not")}`).join("")}</div>
+      <div class="rw">${this.d._b("rl", "plus", "Oder …", `data-k="any" data-g="${any.length}" data-f="domain" ${any.length ? "" : "disabled"}`)}${this.d._b("rl", "plus", "Aber nicht …", `data-k="not" data-g="${not.length}" data-f="+"`)}</div>
+      <button class="lnk" data-d="rlold">${this.old ? "Textfelder ausblenden" : "Regel als Textfelder zeigen"}</button></div>`;
+  }
+  _at() { const [, k, g, f] = this.d.sub.split("|"); return { k, i: +g, f, g: asList((this.block || {})[k])[+g] || {} }; }
+  pick() {
+    const d = this.d, b = this.block, { k, i, f, g } = this._at(); if (!b) return ""; const n = this.ents.filter((e) => matchBlock(e, b, d.ed._ctx)).length, isNew = i >= asList(b[k]).length;
+    const sub = `${n} ${n === 1 ? "Gerät passt" : "Geräte passen"} zur ganzen Regel`, del = !isNew && (k === "not" || asList(b[k]).length > 1) ? d._b("rldel", "delete-outline", k === "not" ? "Diesen Ausschluss entfernen" : "Diesen Teil entfernen") : "";
+    if (f === "+") return d._head(k === "not" ? "Was soll nicht erscheinen?" : "Welches Merkmal?", sub, 1) + `<div class="pk">${RULE_FIELDS.filter(([x]) => !asList(g[x]).length && !(this.inRoom && ["area", "floor"].includes(x) && k === "any")).map(([x, l]) => `<button data-d="rl" data-k="${k}" data-g="${i}" data-f="${x}"><span>${l}<small>${{ domain: "Licht, Schalter, Rollladen …", device_class: "Fenster, Temperatur, Batterie …", label: "Deine Labels aus Home Assistant", area: "Nur bestimmte Räume", floor: "Nur bestimmte Etagen", name_contains: "Wort im Namen oder in der ID", integration: "Shelly, HomeRhythm …" }[x]}</small></span></button>`).join("")}</div>${del}`;
+    const T = RULE_FIELDS.find((x) => x[0] === f);
+    if (f === "name_contains") return d._head("Welches Wort im Namen?", sub, 1) + `<div><label class="l" for="d-rlt">Wort</label><input id="d-rlt" value="${esc(listText(g[f]))}" placeholder="z. B. decke" autocomplete="off"></div><div class="nt">Mehrere Wörter mit Komma trennen. Eines davon muss vorkommen.</div>${d._b("rlok", "check", "Fertig")}${del}`;
+    return d._head({ domain: "Welche Art Geräte?", device_class: "Welche Klasse?", label: "Welches Label?", area: "Welcher Raum?", floor: "Welche Etage?", integration: "Welche Integration?" }[f], sub, 1) + `<div><label class="l" for="d-q">Suchen</label><input id="d-q" value="${esc(d.q)}" placeholder="Teilwörter" autocomplete="off"></div><div class="pk" data-list="rule">${this.list()}</div>${d._b("rlok", "check", "Fertig")}${del}<div class="nt">Mehrere ${T[1] === "Art" ? "Arten" : "Einträge"} antippen heißt: einer davon genügt. Die Zahl zeigt, wie viele Geräte passen.</div>`;
+  }
+  list() {
+    const { f, g } = this._at(), h = this.d.ed._hass, ents = this.ents, ctx = this.d.ed._ctx, cur = asList(g[f]).map((v) => String(this._id(f, v))), rest = { ...g }; delete rest[f]; const base = ents.filter((e) => matchGroup(e, rest, ctx));
+    const get = { domain: (e) => [e.domain], device_class: (e) => (e.device_class ? [e.device_class] : []), label: (e) => e.labels.map(lower), area: (e) => (e.area_id ? [e.area_id] : []), floor: (e) => (e.floor_id ? [e.floor_id] : []), integration: (e) => (e.platform ? [e.platform] : []) }[f], cnt = new Map(); base.forEach((e) => get(e).forEach((v) => cnt.set(v, (cnt.get(v) || 0) + 1)));
+    const extra = f === "label" ? asList(this.d.L.reg).map((l) => lower(l.label_id)) : f === "area" ? Object.keys(h.areas || {}) : f === "floor" ? Object.keys(h.floors || {}) : [], all = [...new Set([...cur, ...cnt.keys(), ...extra])].map((v) => ({ v, n: cnt.get(v) || 0, t: this.word(f, v), on: cur.includes(v) })).filter((x) => this.d._match(`${x.t} ${x.v}`)).sort((a, b) => b.on - a.on || (b.n > 0) - (a.n > 0) || a.t.localeCompare(b.t, "de"));
+    return `<button data-d="rlv" data-v="" aria-pressed="${!cur.length}"><span>${f === "domain" ? "alle Arten" : "egal"}</span><em>${base.length}</em></button>` + all.slice(0, 80).map((x) => `<button data-d="rlv" data-v="${esc(x.v)}" aria-pressed="${x.on}"><span>${esc(x.t)}</span><em>${x.n}</em></button>`).join("") + (all.length ? "" : `<div class="nt">Nichts gefunden.</div>`);
+  }
+  _write(v) {
+    const b = this.block, { k, i, f } = this._at(), l = (b[k] = asList(b[k])); if (i >= l.length) { if (!v.length) return; l.push({}); } const g = l[i];
+    // Namen statt IDs speichern, wie überall im Bauplan
+    const nm = v.map((x) => (["label", "area", "floor"].includes(f) ? this.word(f, x) : x)); if (nm.length) g[f] = nm.length === 1 ? nm[0] : nm; else delete g[f];
+    if (!Object.keys(g).length && (k === "not" || l.length > 1)) { l.splice(i, 1); this.d.sub = null; } if (k === "any" && l.length === 1 && !Object.keys(l[0]).length) b.any = []; if (!asList(b.not).length) delete b.not;
+  }
+  click(d) {
+    const D = this.d, b = this.block; D._w = null; if (!b) return;
+    if (d.d === "rl") { D.sub = `rl|${d.k}|${d.g}|${d.f}`; D.q = ""; D._panel(); return; }
+    if (d.d === "rlold") { this.old = !this.old; D._panel(); return; }
+    if (d.d === "rlok") { D.sub = null; D.q = ""; D._panel(); return; }
+    if (d.d === "rldel") { const { k, i } = this._at(); b[k].splice(i, 1); if (!b[k].length) delete b[k]; D.sub = null; D.changed(); return; }
+    if (d.d === "rlv") { const { f, g } = this._at(), cur = asList(g[f]).map((v) => String(this._id(f, v))); this._write(!d.v ? [] : cur.includes(d.v) ? cur.filter((x) => x !== d.v) : [...cur, d.v]); D.changed(); }
+  }
+  text(v) { this._write(v.split(",").map((x) => x.trim()).filter(Boolean)); this.d.changed("rltext", false); }
+}
+
+// ---------------------------------------------------------------------------
+// Zahnrad: Kartenvorlagen gestalten, Etagen und Räume ordnen (seit 0.7.0)
+// ---------------------------------------------------------------------------
+
+const TOOL_CSS = `
+.dstrip.all{background:color-mix(in srgb,#8e24aa 16%,var(--hc-card))} #dz .dtabs .alltab{color:#8e24aa!important;font-weight:600} #dz.dkm .dtabs .alltab{color:#ce93d8!important}
+.dstage.all .cell>hui-card{opacity:.82} .dstage.all .cell>.shd{outline:1px dashed color-mix(in srgb,#8e24aa 60%,transparent);outline-offset:1px} .bgrip{width:40px;height:36px;display:grid;place-items:center;touch-action:none;cursor:grab;color:var(--hc-sub)} #dz .dsh .bgrip{flex:none;margin:-4px -6px -4px 0}
+.rs1{font-size:16px;line-height:2.75} #dz .rc{border:0;border-radius:19px;background:#0277bd;color:#fff;min-height:38px;padding:3px 13px;font-weight:600;font-size:15px;line-height:1.25} #dz .rc.no{background:#c62828} #dz .rc.ad{background:none;border:2px dashed var(--hc-line);color:var(--hc-sub);font-weight:400} .ro1{font-weight:600;color:var(--hc-sub)} .rsen{display:grid;gap:6px} #dz .lnk{border:0;background:none;color:var(--hc-acc);text-align:left;min-height:40px;padding:0;font-size:14px;text-decoration:underline}
+.dp .ruleold{display:none} .dp .showold .ruleold{display:block} #dz .pk button[aria-pressed=true]{background:#0288d1;border-color:#0288d1;color:#fff;font-weight:600} #dz .pk em{font-style:normal;margin-left:auto;opacity:.85}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px;max-width:1100px;margin:0 auto} #dz .tcard{border:1px solid var(--hc-line);background:var(--hc-card);border-radius:14px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:10px;min-width:0} .tcard b{font-size:16px;overflow-wrap:anywhere} .tcard small{color:var(--hc-sub);font-size:13px} #dz .tcard{position:relative} .tcard::after{content:"";position:absolute;inset:0;z-index:5;border-radius:14px} .tprev{pointer-events:none;overflow:hidden;max-height:220px;border-radius:12px} #dz .tcard.add{border:2px dashed var(--hc-line);align-items:center;justify-content:center;min-height:110px;color:var(--hc-sub)}
+.tex{max-width:640px;margin:0 auto} .tex .cell>.shd{cursor:default} .exn{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-size:14px;color:var(--hc-sub)} .exn span{flex:1;min-width:0;overflow-wrap:anywhere}
+.fbox{max-width:760px;margin:0 auto 14px;border:1px solid var(--hc-line);background:var(--hc-card);border-radius:14px;overflow:hidden} .fr{display:flex;align-items:center;gap:6px;min-height:54px;padding:2px 12px 2px 4px;border-top:1px solid var(--hc-line)} .fbox>.fr:first-child{border-top:0;background:var(--hc-soft);font-weight:500} .fr.sub{padding-left:20px} .fr.out .fn{opacity:.5} .fr.sel{box-shadow:inset 0 0 0 3px var(--primary-color)}
+#dz .fn{flex:1;min-width:0;border:0;background:none;text-align:left;min-height:48px;display:flex;align-items:center;gap:12px;padding:0;font-size:16px;font-weight:inherit} .fn small{display:block;color:var(--hc-sub);font-size:13px;font-weight:400} #dz .fr .tg{width:auto;flex:none} .fg{width:40px;height:44px;display:grid;place-items:center;touch-action:none;cursor:grab;color:var(--hc-sub);flex:none} .fr.drag{opacity:.35} .fr.over{box-shadow:0 -3px 0 var(--primary-color)} .fr.under{box-shadow:0 3px 0 var(--primary-color)} .fbox.opt{padding:8px 16px} .fbox.opt .tg{padding:6px 0;line-height:1.35} .fbox .tg i{background:#8b989f} .fbox .tg[aria-checked=true] i{background:var(--primary-color)} .fbox details>summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:500}
+.fbox #main{border:0;padding:0 0 14px;background:none;display:flex;flex-direction:column;gap:12px;min-width:0} .fbox #prev{display:none}
+`;
+const FEATURE_DOMAIN = [[/^light-/, "light"], [/^cover-/, "cover"], [/^(climate|target-temperature)/, "climate"], [/^media-player/, "media_player"], [/^fan/, "fan"], [/^toggle$/, "switch"], [/^trend/, "sensor"]];
+
+class HomeCockpitTools {
+  constructor(d) { this.d = d; this.t = null; this.f = null; this.ex = {}; this.old = false; }
+  get cfg() { return this.d.cfg; }
+  get hass() { return this.d.ed._hass; }
+  reset() { this.t = null; this.f = null; this.swap = null; this.old = false; }
+  back() { if (this.swap !== null && this.swap !== undefined) { this.swap = null; return true; } if (this.d.tool === "templates" && this.t) { this.t = null; return true; } return false; }
+  strip() {
+    if (this.d.tool === "templates") { const t = this.t && this.cfg.templates[this.t]; if (!t) return "<b>Kartenvorlagen.</b> So sieht eine Art Gerät überall aus. Antippen zum Gestalten."; const u = this.uses(this.t); return `<b>Vorlage „${esc(t.label)}“.</b> ${u.length ? `Änderungen wirken überall: ${esc(this.useText(u))}.` : "Noch nicht verwendet."}`; }
+    return "<b>Etagen und Räume.</b> Am Griff ziehen zum Ordnen. Schalter aus heißt: nicht im Dashboard. In Home Assistant wird nichts geändert.";
+  }
+  view(st) {
+    const d = this.d; d._old = d.pool; d.pool = new Map(); d.live = new Set();
+    if (d.tool === "templates") return this.t && this.cfg.templates[this.t] ? this._tpl(st) : this._tpls(st);
+    this._floors(st);
+  }
+  _show(st, html, panel) { const d = this.d, old = d._$(".dp"), y = old && this._pk === (this.f || this.t) ? old.scrollTop : 0; this._pk = this.f || this.t; if (html !== null) st.innerHTML = html; d._$(".dbody").classList.toggle("has", !!panel); d._$(".dps").innerHTML = panel ? `<aside class="dp" aria-label="Einstellungen">${panel}</aside>` : ""; const p = d._$(".dp"); if (p) p.scrollTop = y; return p; }
+
+  // ---- Kartenvorlagen
+  uses(id) {
+    const out = [], c = this.cfg, add = (b, where) => { if (b && b.card === "template" && b.template === id) out.push({ b, where }); };
+    ["left", "right"].forEach((s) => asList((c.room || {})[s]).forEach((b) => add(b, "alle Räume"))); asList(c.pages).forEach((p) => asList(p.blocks).forEach((b) => add(b, `Seite „${p.title}“`)));
+    const walk = (n, w) => { if (Array.isArray(n)) n.forEach((x) => walk(x, w)); else if (n && typeof n === "object") { if (n.type === BLOCK_CARD) add(n.block, w); Object.values(n).forEach((x) => walk(x, w)); } }; [...asList(c.views_before), ...asList(c.views_after)].forEach((v) => walk(v, `Seite „${v.title || v.path}“`)); return out;
+  }
+  useText(u) { return u.map((x) => `Baustein „${x.b.name || "ohne Name"}“ (${x.where})`).join(", "); }
+  domainOf(t) { if (t.domain) return t.domain; const j = asList(t.card && t.card.features).map((f) => String(f.type)); for (const x of j) { const m = FEATURE_DOMAIN.find(([r]) => r.test(x)); if (m) return m[1]; } return { thermostat: "climate", light: "light", sensor: "sensor", gauge: "sensor", "media-control": "media_player" }[(t.card || {}).type] || "light"; }
+  /** Drei echte Geräte zum Ansehen: aus den Bausteinen, die die Vorlage benutzen, sonst passende Art */
+  examples(id) {
+    const t = this.cfg.templates[id], all = collectEntities(this.hass).filter((e) => !excludedWhy(e, this.cfg)), ctx = this.d.ed._ctx, hit = this.uses(id).flatMap(({ b }) => all.filter((e) => matchBlock(e, b, ctx))), dom = this.domainOf(t), seen = new Set();
+    const auto = [...hit, ...(hit.length ? [] : all.filter((e) => e.domain === dom))].filter((e) => !seen.has(e.entity_id) && seen.add(e.entity_id)).slice(0, 3); const own = this.ex[id] || {}; Object.keys(own).forEach((i) => { const e = all.find((x) => x.entity_id === own[i]); if (e) auto[i] = e; }); return auto.filter(Boolean);
+  }
+  async fill(id, ents) { const a = (this.hass.areas || {})[(ents[0] || {}).area_id] || null; return (await baseCards({ card: "template", template: id }, ents, a, { ...this.cfg, _dev: this.d.asDev })).map((c) => devCard(c, this.d.asDev)); }
+  async _tpls(st) {
+    const d = this.d, stamp = d._stamp, ids = Object.keys(this.cfg.templates), cards = await Promise.all(ids.map((id) => { const ex = this.examples(id); return ex.length ? this.fill(id, this.cfg.templates[id].per === "all" ? ex : ex.slice(0, 1)) : []; })); if (stamp !== d._stamp) return;
+    this._show(st, `<div class="dtool" style="border:0;background:none;padding:0 0 12px;max-width:1100px"><header><button data-d="tback" aria-label="Zurück"><ha-icon icon="mdi:arrow-left"></ha-icon></button><div><b>Kartenvorlagen</b><small>${ids.length} ${ids.length === 1 ? "Vorlage" : "Vorlagen"}</small></div></header></div><div class="tgrid">${ids.map((id) => { const u = this.uses(id); return `<button class="tcard" data-d="xt" data-v="${esc(id)}"><b>${esc(this.cfg.templates[id].label)}</b><div class="tprev" data-id="${esc(id)}"></div><small>${u.length ? esc(this.useText(u)) : "Noch nicht verwendet"}</small></button>`; }).join("")}<button class="tcard add" data-d="xtnew"><ha-icon icon="mdi:plus"></ha-icon>Neue Vorlage</button></div>${ids.length ? "" : `<div class="nt" style="max-width:1100px;margin:16px auto;color:var(--hc-sub)">Noch keine Vorlagen. Du kannst auch auf einer eigenen Seite eine fertige Karte antippen und „Automatisch machen“ wählen.</div>`}`);
+    st.querySelectorAll(".tprev").forEach((x, i) => { const c = cards[i][0]; if (c && !isPopupCard(c)) x.appendChild(d._el(c)); else x.innerHTML = `<div class="ph">${c ? "Pop-up" : "Kein passendes Gerät"}</div>`; });
+  }
+  async _tpl(st) {
+    const d = this.d, id = this.t, t = this.cfg.templates[id], ex = this.examples(id), stamp = d._stamp, all = t.per === "all", cards = all ? [(await this.fill(id, ex))[0]] : await Promise.all(ex.map(async (e) => (await this.fill(id, [e]))[0])); if (stamp !== d._stamp) return;
+    if (this.swap !== null && this.swap !== undefined) { d.sub = "ent"; d.pool = d._old; d.live = new Set([...d.pool.values()].flat()); this._show(st, null, d._head("Gerät tauschen", "Nur für diese Vorschau", 1) + `<div><label class="l" for="d-q">Name, Raum oder ID suchen</label><input id="d-q" value="${esc(d.q)}" autocomplete="off"></div><div class="pk" data-list="ent">${d._entList()}</div>`); return; }
+    const c = t.card, st0 = String(c.type), dom = (ex[0] || {}).domain || this.domainOf(t), fe = FEATURES[dom], u = this.uses(id);
+    const html = `<div class="tex"><div class="dtool" style="border:0;background:none;padding:0"><header><button data-d="tback" aria-label="Zurück"><ha-icon icon="mdi:arrow-left"></ha-icon></button><div><b>${esc(t.label)}</b><small>${all ? "eine Karte für alle Geräte" : "eine Karte je Gerät"}</small></div></header></div>${(all ? [0] : ex).map((e, i) => `<div class="exn"><span>${esc(all ? ex.map((x) => x.name).join(", ") : e.name)}</span><button class="db" data-d="xswap" data-v="${i}"><ha-icon icon="mdi:swap-horizontal"></ha-icon>Gerät tauschen</button></div><div class="dgrid" data-ex="${i}"></div>`).join("") || `<div class="ph">Kein passendes Gerät gefunden.</div>`}</div>`;
+    const el0 = [...d._old.values()].flat()[0], p = this._show(st, html, d._head(t.label, "Kartenvorlage, gilt überall") + `<div><label class="l" for="d-xname">Name der Vorlage</label><input id="d-xname" value="${esc(t.label)}"></div>` + `<div data-size></div>`
+      + (st0 === "tile" ? `<div><span class="l">Farbe</span><div class="cw">${TILE_COLORS.map(([v, l]) => `<button data-d="color" data-v="${v}" aria-pressed="${(c.color || "") === v}" aria-label="${l}" title="${l}"><i style="background:${v === "primary" ? "#009ac7" : v ? `var(--${v}-color)` : "conic-gradient(#f5a300 50%,#78868e 0)"}"></i></button>`).join("")}</div></div>` + d._tg("!hide_state", "Zustand anzeigen", !c.hide_state) + d._tg("vertical", "Symbol über dem Text", c.vertical) + (fe ? d._tg("features", fe[0], asList(c.features).length) : "") : "")
+      + (["tile", "button", "sensor", "custom:bubble-card"].includes(st0) || "icon" in c ? `<div><span class="l">Symbol (leer: das des Geräts)</span><div data-icon></div></div>` : "")
+      + `<div class="rw">${d._b("xdup", "content-duplicate", "Duplizieren")}${d._b("xdel", "delete-outline", "Löschen")}</div>` + (u.length ? `<div class="say">Verwendet in: ${esc(this.useText(u))}</div>` : `<div class="nt">Verwenden: Überschrift eines Bausteins antippen und unter „Karte“ diese Vorlage wählen.</div>`)
+      + `<details data-det="ha"><summary>Alle Einstellungen dieser Karte</summary><div class="nt" style="margin-bottom:8px">Gezeigt am Beispiel „${esc((ex[0] || {}).name || "")}“. Gerät und Name werden für jedes Gerät eingesetzt.</div><div data-ha></div></details><details><summary>Als Text bearbeiten</summary><div class="nt" style="margin-bottom:8px">{entity}, {name}, {area} und {entity_name} werden je Gerät ersetzt, {entities} steht für alle Geräte.</div><textarea id="d-json" aria-label="Vorlage als Text" spellcheck="false">${esc(JSON.stringify(c, null, 2))}</textarea><div class="rw" style="margin-top:8px">${d._b("xjson", "check", "Übernehmen")}</div><div class="nt" id="d-jerr">Format: JSON</div></details>`);
+    st.querySelectorAll("[data-ex]").forEach((g, i) => { const card = cards[i], e = document.createElement("div"); e.className = "cell" + (i ? "" : " sel"); e.dataset.g = "1"; e._conf = card; if (isPopupCard(card)) e.innerHTML = `<div class="ph">Pop-up, hier nur als Platzhalter</div>`; else e.appendChild(d._el(card)); e.insertAdjacentHTML("beforeend", `<div class="shd"></div>${i ? "" : `<span class="rs" data-rs></span>`}`); g.appendChild(e); });
+    const size = () => { d._sizes(); const s = d._$("[data-size]"), cell = st.querySelector("[data-ex] .cell"); if (s && cell) s.innerHTML = `<div style="display:grid;gap:14px">${d._sizeCtl(cells0(), cell.querySelector(":scope>hui-card"), c.grid_options)}</div>`; }, cells0 = () => cards[0] || c; size(); clearTimeout(d._s2); d._s2 = setTimeout(() => { if (d.tool === "templates" && this.t === id && stamp === d._stamp) size(); }, 500);
+    const ic = p.querySelector("[data-icon]"); if (ic) d._picker(ic, String(c.icon || "").includes("{") ? "" : c.icon, (v) => { this.set({ icon: v || null }); });
+    const de = p.querySelector("[data-det=ha]"); de.addEventListener("toggle", () => { if (de.open && !de._on && cards[0]) { de._on = true; this._ha(de.querySelector("[data-ha]"), id, cards[0], ex[0]); } });
+  }
+  /** HA-Editor am Beispielgerät: Geändertes wandert mit Platzhaltern zurück in die Vorlage */
+  _ha(box, id, card, e) {
+    let was = clone(card); const nm = card.name; this.d._haMount(box, clone(card), (conf) => {
+      const t = this.cfg.templates[id]; if (!t) return; const walk = (n, k) => (typeof n === "string" ? (k === "name" && nm && n === nm ? "{name}" : n.split(e.entity_id).join("{entity}")) : Array.isArray(n) ? n.map((x) => walk(x, k)) : n && typeof n === "object" ? Object.fromEntries(Object.entries(n).map(([a, b]) => [a, walk(b, a)])) : n);
+      for (const q of new Set([...Object.keys(was), ...Object.keys(conf)])) { if (["entity", "entities"].includes(q) || JSON.stringify(was[q]) === JSON.stringify(conf[q])) continue; if (conf[q] === undefined) delete t.card[q]; else t.card[q] = walk(clone(conf[q]), q); }
+      was = clone(conf); if (this.d.commit("xha")) this._soft(id);
+    });
+  }
+  /** Nur die Beispiele neu zeichnen, damit der offene HA-Editor stehen bleibt */
+  async _soft(id) { const d = this.d, ex = this.examples(id), all = this.cfg.templates[id].per === "all", cards = all ? await this.fill(id, ex) : await Promise.all(ex.map(async (e) => (await this.fill(id, [e]))[0])); d.dz.querySelectorAll("[data-ex] .cell").forEach((c, i) => { const el = c.querySelector(":scope>hui-card"); if (el && cards[i]) { el.config = clone(cards[i]); c._conf = cards[i]; } }); d._sizes(); d._bar(); }
+  set(patch) { const t = this.cfg.templates[this.t], n = mergeLook(t.card, patch); t.card = n; this.d.commit(); this.d.render(); }
+
+  // ---- Etagen und Räume
+  data() {
+    const h = this.hass, c = this.cfg, F = Object.values(h.floors || {}).sort((a, b) => (a.level ?? 0) - (b.level ?? 0)), A = Object.values(h.areas || {}), on = c.floors ? asList(c.floors).map((f) => resolveId(h.floors || {}, f, "floor_id")).filter(Boolean) : F.map((f) => f.floor_id);
+    const off = new Set(asList(c.areas_off).map((a) => resolveId(h.areas || {}, a, "area_id"))), order = asList(c.area_order).map((a) => resolveId(h.areas || {}, a, "area_id")), at = (id) => { const i = order.indexOf(id); return i < 0 ? 999 : i; }, sort = (l) => l.sort((a, b) => at(a.area_id) - at(b.area_id) || a.name.localeCompare(b.name, "de")), out = asList((c.outside || {}).areas).map((a) => resolveId(h.areas || {}, a, "area_id"));
+    const ic = (x, id) => byArea(c.icons, { area_id: id, name: x.name }) || x.icon, list = [...on.map((id) => h.floors[id]).filter(Boolean), ...F.filter((f) => !on.includes(f.floor_id))].map((f) => ({ id: f.floor_id, name: f.name, icon: ic(f, f.floor_id) || "mdi:home-floor-" + (f.level ?? 0), on: on.includes(f.floor_id), areas: sort(A.filter((a) => a.floor_id === f.floor_id)).map((a) => ({ id: a.area_id, name: a.name, icon: ic(a, a.area_id) || "mdi:door", on: !off.has(a.area_id) })) }));
+    const free = sort(A.filter((a) => !a.floor_id || out.includes(a.area_id))); if (free.length) list.push({ id: "_outside", name: (c.outside || {}).name || "Außen", icon: (c.outside || {}).icon || "mdi:tree", on: out.some(Boolean), outside: true, areas: free.map((a) => ({ id: a.area_id, name: a.name, icon: ic(a, a.area_id) || "mdi:door", on: out.includes(a.area_id) && !off.has(a.area_id) })) }); return list;
+  }
+  _floors(st) {
+    const L = this.data(), d = this.d, sw = (k, on, l) => `<button class="tg" role="switch" aria-checked="${!!on}" aria-label="${esc(l)} im Dashboard zeigen" data-d="xon" data-v="${esc(k)}"><i></i></button>`, c = this.cfg, opt = (k, l) => `<button class="tg" role="switch" aria-checked="${c[k] !== false}" data-d="xopt" data-v="${k}">${l}<i></i></button>`, [fi, ai] = (this.f || "").split("|"), F = L.find((x) => x.id === fi), A = F && ai && F.areas.find((x) => x.id === ai), S = A || (F && !ai ? F : null);
+    let panel = ""; if (S) { const lay = buildLayout(c, this.hass).floors, pf = lay.find((x) => x.floor_id === F.id), po = A ? pf && pf.areas.find((x) => x.area_id === A.id) : pf; panel = d._head(S.name, A ? `Raum, ${F.name}` : "Etage") + (F.outside && !A ? `<div><label class="l" for="d-xout">Name dieser Gruppe</label><input id="d-xout" value="${esc(F.name)}"></div>` : "") + (po ? `<div><label class="l" for="d-xpath">Adresse der Seite</label><input id="d-xpath" value="${esc(po.path)}"></div>` : `<div class="nt">Nicht im Dashboard. Mit dem Schalter in der Liste holst du ${A ? "den Raum" : "die Etage"} zurück.</div>`) + `<div><span class="l">Symbol</span><div data-icon></div></div>` + (po ? `<button class="db" data-d="topen" data-path="${esc(po.path)}"><ha-icon icon="mdi:palette-outline"></ha-icon>Seite öffnen und gestalten</button>${po.hand ? `<div class="nt">Unter dieser Adresse liegt eine eigene Seite. Sie ersetzt die automatische.</div>` : ""}` : "") + `<div class="nt">${F.outside && !A ? "Hier landen Bereiche, die in Home Assistant keiner Etage zugeordnet sind." : "Name und Zuordnung stammen aus Home Assistant und werden dort geändert."}</div>`; }
+    const p = this._show(st, `<div class="dtool" style="border:0;background:none;padding:0 0 12px;max-width:760px"><header><button data-d="tback" aria-label="Zurück"><ha-icon icon="mdi:arrow-left"></ha-icon></button><div><b>Etagen und Räume</b><small>Welche Seiten es gibt und in welcher Reihenfolge</small></div></header></div>
+      ${L.map((f) => { const n = f.on ? f.areas.filter((a) => a.on).length : 0; return `<div class="fbox"><div class="fr${f.on ? "" : " out"}${this.f === f.id ? " sel" : ""}" data-fr="${esc(f.id)}">${f.outside || !f.on ? `<span style="width:40px"></span>` : `<span class="fg" data-fg><ha-icon icon="mdi:drag"></ha-icon></span>`}<button class="fn" data-d="xf" data-v="${esc(f.id)}"><ha-icon icon="${esc(f.icon)}"></ha-icon><span>${esc(f.name)}<small>${n} ${n === 1 ? "Raum" : "Räume"} im Dashboard${f.outside ? ", Bereiche ohne Etage" : ""}</small></span></button>${f.outside ? "" : sw(f.id, f.on, f.name)}</div>${f.areas.map((a) => `<div class="fr sub${a.on && f.on ? "" : " out"}${this.f === f.id + "|" + a.id ? " sel" : ""}" data-fr="${esc(f.id + "|" + a.id)}"><span class="fg" data-fg><ha-icon icon="mdi:drag"></ha-icon></span><button class="fn" data-d="xf" data-v="${esc(f.id + "|" + a.id)}"><ha-icon icon="${esc(a.icon)}"></ha-icon><span>${esc(a.name)}</span></button>${sw(f.id + "|" + a.id, a.on, a.name)}</div>`).join("")}</div>`; }).join("") || `<div class="ph">Keine Etagen gefunden. Lege sie in Home Assistant an und ordne die Bereiche zu.</div>`}
+      <div class="fbox opt">${opt("shorten_names", "Raumnamen im Gerätenamen weglassen")}${opt("floor_openings", "Offene Fenster und Türen auf der Etage zeigen")}${opt("home_rhythm", "HomeRhythm-Karten nutzen")}${opt("unassigned_view", "Seite „Nicht zugeordnet“ anhängen (nur für Admins)")}${opt("design_button", "Knopf „Gestalten“ auf den Seiten zeigen (nur für Admins)")}<details data-old ${this.old ? "open" : ""}><summary>Alle Felder als Text</summary><div class="tf"></div></details></div>`, panel);
+    const ic = p && p.querySelector("[data-icon]"); if (ic) d._picker(ic, S.icon, (v) => { const m = (c.icons = c.icons || {}); if (F.outside && !A) { c.outside = { ...(c.outside || { areas: [] }) }; if (v) c.outside.icon = v; else delete c.outside.icon; } else { const k = Object.keys(m).find((x) => lower(x) === lower(S.name)) || S.name; if (v) m[k] = v; else delete m[k]; } if (!Object.keys(m).length) delete c.icons; d.commit("xicon"); d.render(); });
+    const o = st.querySelector("[data-old]"), put = () => { d.ed._sel = { kind: "floors" }; o.querySelector(".tf").append(d.ed._root.querySelector("#main"), d.ed._root.querySelector("#prev")); d._mainIn = true; d.ed._renderMain(); d.ed._root.querySelector("#prev").innerHTML = ""; }; if (this.old) put(); o.addEventListener("toggle", () => { if (o.open === this.old) return; this.old = o.open; if (o.open) put(); else d._freeMain(); });
+  }
+  _names(ids, map) { return ids.map((i) => ((map || {})[i] || {}).name || i); }
+  _setFloors(ids) { const def = Object.values(this.hass.floors || {}).sort((a, b) => (a.level ?? 0) - (b.level ?? 0)).map((f) => f.floor_id); if (JSON.stringify(def) === JSON.stringify(ids)) delete this.cfg.floors; else this.cfg.floors = this._names(ids, this.hass.floors); }
+  toggle(k) {
+    const [f, a] = k.split("|"), L = this.data(), F = L.find((x) => x.id === f), c = this.cfg, h = this.hass;
+    if (!a) { const on = L.filter((x) => x.on && !x.outside).map((x) => x.id); if (F.on && on.length < 2) { this.d.toast("Eine Etage muss bleiben."); return false; } this._setFloors(F.on ? on.filter((x) => x !== f) : [...on, f]); return true; }
+    const A = F.areas.find((x) => x.id === a), off = asList(c.areas_off).map((x) => resolveId(h.areas, x, "area_id")).filter(Boolean);
+    if (F.outside) { const o = asList((c.outside || {}).areas).map((x) => resolveId(h.areas, x, "area_id")).filter(Boolean); c.outside = { ...(c.outside || {}), areas: this._names(A.on ? o.filter((x) => x !== a) : [...o.filter((x) => x !== a), a], h.areas) }; if (!c.outside.areas.length && Object.keys(c.outside).length === 1) delete c.outside; if (!A.on && off.includes(a)) c.areas_off = this._names(off.filter((x) => x !== a), h.areas); }
+    else c.areas_off = this._names(A.on ? [...off, a] : off.filter((x) => x !== a), h.areas); if (!asList(c.areas_off).length) delete c.areas_off; return true;
+  }
+  order(k, ref, after) {
+    const [f, a] = k.split("|"), L = this.data(), h = this.hass, c = this.cfg, put = (l, x, r) => { const o = l.filter((y) => y !== x), i = o.indexOf(r); o.splice(i + (after ? 1 : 0), 0, x); return o; };
+    if (!a) { this._setFloors(put(L.filter((x) => x.on && !x.outside).map((x) => x.id), f, ref)); return; }
+    const mine = put(L.find((x) => x.id === f).areas.map((x) => x.id), a, ref.split("|")[1]), set = new Set(mine), rest = asList(c.area_order).map((x) => resolveId(h.areas, x, "area_id")).filter((x) => x && !set.has(x)); c.area_order = this._names([...rest, ...mine], h.areas);
+  }
+  /** Adresse einer Seite: nur speichern, wenn sie vom Namen abweicht, und nie doppelt vergeben */
+  path(v) {
+    const [f, a] = this.f.split("|"), F = this.data().find((x) => x.id === f), S = a ? F.areas.find((x) => x.id === a) : F, c = this.cfg, p = slug(v), lay = buildLayout(c, this.hass).floors, cur = a ? lay.find((x) => x.floor_id === f).areas.find((x) => x.area_id === a).path : lay.find((x) => x.floor_id === f).path; if (!p || p === cur) return false;
+    if (this.d._paths().some((x) => x[0] === p)) { this.d.toast(`Die Adresse „${p}“ gibt es schon.`); return false; }
+    c.paths = { ...(c.paths || {}) }; Object.keys(c.paths).forEach((k) => { if (lower(k) === lower(S.name) || k === S.id) delete c.paths[k]; }); if (p !== slug(S.name)) c.paths[S.name] = p; if (!Object.keys(c.paths).length) delete c.paths; this.d.toast("Adresse geändert. Knöpfe, die auf die alte Adresse zeigen, bitte anpassen."); return true;
+  }
+
+  // ---- Bedienung; true = erledigt
+  click(d) {
+    const D = this.d, c = this.cfg, T = this.t && c.templates[this.t], done = () => { D.commit(); D.render(); };
+    switch (d.d) {
+      case "back": case "tback": if (this.back()) { D.sub = null; D.q = ""; D.render(); return true; } return d.d === "back";
+      case "close": this.f = null; this.t = null; this.swap = null; D.sub = null; D.render(); return true;
+      case "xt": this.t = d.v; D.render(); scrollTo(0, 0); return true;
+      case "xswap": this.swap = +d.v; D.q = ""; D.render(); return true;
+      case "pickent": if (this.swap === null || this.swap === undefined) return true; this.ex[this.t] = { ...(this.ex[this.t] || {}), [this.swap]: d.v }; this.swap = null; D.sub = null; D.q = ""; D.render(); return true;
+      case "xtnew": { let id = "vorlage", n = 2; while (c.templates[id]) id = `vorlage-${n++}`; c.templates[id] = { label: `Neue Vorlage${n > 2 ? " " + (n - 1) : ""}`, per: "entity", domain: "light", card: { type: "tile", entity: "{entity}", name: "{name}" } }; this.t = id; done(); D.toast("Angelegt am Beispiel Licht. Mit „Gerät tauschen“ siehst du sie an einem anderen Gerät."); return true; }
+      case "xdup": { const base = `${this.t}-kopie`; let id = base, n = 2; while (c.templates[id]) id = `${base}-${n++}`; c.templates[id] = { ...clone(T), label: `${T.label} (Kopie)` }; this.t = id; done(); D.toast("Dupliziert. Die Kopie ist noch nirgends im Einsatz."); return true; }
+      case "xdel": { const u = this.uses(this.t); if (u.length) { D.toast(`Wird noch verwendet: ${this.useText(u)}. Wähle dort zuerst eine andere Karte.`); return true; } delete c.templates[this.t]; this.t = null; done(); D.toast("Gelöscht. Mit dem Pfeil oben machst du das rückgängig."); return true; }
+      case "xjson": try { const x = JSON.parse(D._$("#d-json").value); if (!x || !x.type) throw new Error("„type“ fehlt"); T.card = x; done(); D.toast("Übernommen."); } catch (e) { D._$("#d-jerr").textContent = "Fehler: " + e.message; } return true;
+      case "w": this.set({ grid_options: { columns: +d.v } }); return true; case "h": this.set({ grid_options: { rows: d.v === "auto" ? "auto" : +d.v } }); return true; case "sizeauto": this.set({ grid_options: null }); return true; case "color": this.set({ color: d.v || null }); return true;
+      case "flag": { const k = d.k, x = T.card; if (k === "features") { const dom = (this.examples(this.t)[0] || {}).domain || this.domainOf(T), on = asList(x.features).length; this.set({ features: on ? null : clone(FEATURES[dom][1]), grid_options: { rows: null } }); } else if (k === "!hide_state") this.set({ hide_state: x.hide_state ? null : true }); else this.set({ [k]: x[k] ? null : true }); return true; }
+      case "xf": this.f = this.f === d.v ? null : d.v; D.render(); return true;
+      case "xon": if (this.toggle(d.v)) done(); return true;
+      case "xopt": if (c[d.v] === false) delete c[d.v]; else c[d.v] = false; done(); return true;
+    }
+    return false;
+  }
+  change(t) {
+    const v = t.value.trim(), D = this.d;
+    if (t.id === "d-xname" && v) { this.cfg.templates[this.t].label = v; D.commit(); D.render(); } if (t.id === "d-xpath") { if (this.path(v)) { D.commit(); } D.render(); } if (t.id === "d-xout") { this.cfg.outside = { ...(this.cfg.outside || { areas: [] }) }; if (v) this.cfg.outside.name = v; else delete this.cfg.outside.name; D.commit(); D.render(); }
+  }
+  down(e) {
+    const D = this.d, rs = e.target.closest("[data-rs]"), g = e.target.closest("[data-fg]"); if (rs && this.t) { const el = rs.parentElement; D._resize(e, el, D.opts(el._conf, el.querySelector(":scope>hui-card")), (o) => this.set({ grid_options: o })); return; } if (!g) return;
+    e.preventDefault(); const el = g.closest(".fr"), k = el.dataset.fr, [f, a] = k.split("|"), y0 = e.clientY, clear = () => D.dz.querySelectorAll(".fr.over,.fr.under").forEach((x) => x.classList.remove("over", "under")); let on = false, to = null, bad = false;
+    const off = D._track((v) => {
+      if (!on && Math.abs(v.clientY - y0) < 6) return; on = true; el.classList.add("drag"); clear(); if (v.clientY < 130) window.scrollBy(0, -12); else if (v.clientY > innerHeight - 70) window.scrollBy(0, 12); const u = D.ed.shadowRoot.elementFromPoint(v.clientX, v.clientY), box = u && u.closest(".fbox"), o = u && (a ? u.closest(".fr") : box && box.querySelector(".fr")); to = null; bad = false; if (!o || o === el || !o.dataset.fr) return;
+      const [of, oa] = o.dataset.fr.split("|"), F = this.data().find((x) => x.id === of); if (a ? of !== f || !oa : !F || !F.on || F.outside) { bad = !!a && of !== f; return; } const r = (a ? o : box).getBoundingClientRect(), after = v.clientY > r.top + r.height / 2; to = { ref: a ? o.dataset.fr : of, after }; (a || !after ? o : box.lastElementChild).classList.add(after ? "under" : "over");
+    }, () => { off(); el.classList.remove("drag"); clear(); if (!on) return; D._eatClick(); if (to) { this.order(k, to.ref, to.after); D.commit(); D.render(); } else if (bad) D.toast("Zu welcher Etage ein Raum gehört, legst du in Home Assistant fest."); }, () => { off(); el.classList.remove("drag"); clear(); });
+  }
+}
+
 class HomeCockpitDesign {
   constructor(ed) {
     this.ed = ed; this.hist = []; this.fut = []; this.last = JSON.stringify(ed._cfg);
-    this.sel = null; this.open = ""; this.sub = null; this.auto = null; this.A = new HomeCockpitAuto(this); this.L = new HomeCockpitLabels(this); this.dev = "all"; { const i = deviceInfo(); this.as = Object.keys(VIEW_AS).find((k) => VIEW_AS[k][1] === i.device && VIEW_AS[k][2] === i.system) || (i.device === "phone" ? "iphone" : i.device === "tablet" ? "ipad" : "pc"); } this.pool = new Map(); this.live = new Set(); this.q = "";
+    this.sel = null; this.open = ""; this.sub = null; this.auto = null; this.A = new HomeCockpitAuto(this); this.L = new HomeCockpitLabels(this); this.R = new HomeCockpitRule(this); this.X = new HomeCockpitTools(this); this.dev = "all"; { const i = deviceInfo(); this.as = Object.keys(VIEW_AS).find((k) => VIEW_AS[k][1] === i.device && VIEW_AS[k][2] === i.system) || (i.device === "phone" ? "iphone" : i.device === "tablet" ? "ipad" : "pc"); } this.pool = new Map(); this.live = new Set(); this.q = "";
     this.dz = document.createElement("div"); this.dz.id = "dz";
     this.dz.innerHTML = `<div class="dbar"></div><div class="dkind" role="group" aria-label="Seitenart"></div><div class="dtabs"></div><div class="dfor"></div><div class="dstrip"></div><div class="dbody"><div class="dstage"></div><div class="dps" style="display:contents"></div></div><div class="dts" role="status"></div>`;
     ed._root.appendChild(this.dz);
@@ -3240,8 +3483,15 @@ class HomeCockpitDesign {
     const fl = floors.filter((f) => !f.hand).map((f) => mk({ gen: "floor", floor: f, title: f.name, path: f.path, icon: f.icon })), rm = floors.flatMap((f) => f.areas.filter((a) => !a.hand).map((a) => mk({ gen: "room", floor: f, area: a, title: a.name, path: a.path, icon: a.icon }))), pg = asList(this.cfg.pages).map((x, p) => mk({ gen: "page", p, title: x.title, path: x.path || slug(x.title), icon: x.icon }));
     return gen === "floor" ? fl : gen === "room" ? rm : gen === "page" ? pg : [...pg, ...fl, ...rm];
   }
+  /** „Alle Räume“ und „Alle Etagen“: keine echten Seiten, nur zum Gestalten. Die Adresse beginnt deshalb mit „*“ */
+  alls() {
+    const rm = this.autos("room"), fl = this.autos("floor"), big = [...fl].sort((a, b) => b.floor.areas.length - a.floor.areas.length)[0], mk = (o, title, path) => (o ? [{ ...o, all: true, title, path, view: { title, path, icon: o.icon, sections: [] } }] : []);
+    return [...mk(rm[0], "Alle Räume", "*raeume"), ...mk(big, "Alle Etagen", "*etagen")];
+  }
+  /** Echte Adresse zu dieser Ansicht (für Schließen und Speichern) */
+  get real() { return this.auto && this.auto.all ? (this.auto.gen === "room" ? this.auto.area : this.auto.floor).path : this.path; }
   /** Aktuelle Seite bestimmen: feste Seite, sonst Etage oder Raum */
-  _locate() { this.auto = this.pages.some((p) => p.view.path === this.path) ? null : this.autos().find((a) => a.path === this.path) || null; if (!this.auto && !this.pages.length) this.auto = this.autos()[0] || null; if (this.auto || this.pages.some((p) => p.view.path === this.path)) this._pg = this.auto && this.auto.gen === "page" ? this.auto.p : undefined; return !!(this.auto || this.pages.length); }
+  _locate() { this.auto = this.pages.some((p) => p.view.path === this.path) ? null : [...this.autos(), ...this.alls()].find((a) => a.path === this.path) || null; if (!this.auto && !this.pages.length) this.auto = this.autos()[0] || null; if (this.auto || this.pages.some((p) => p.view.path === this.path)) this._pg = this.auto && this.auto.gen === "page" ? this.auto.p : undefined; return !!(this.auto || this.pages.length); }
   get view() { return this.page.view; }
   get conts() { return this.ed._containers(this.view); }
 
@@ -3272,7 +3522,8 @@ class HomeCockpitDesign {
     this.tag = tag || null; this.fut = []; this.last = now; this._dirty(); return true;
   }
   _dirty() { this.ed._dirty = this.last !== JSON.stringify(this.ed._norm); this._bar(); }
-  _step(from, to) { if (!from.length) return; to.push(this.last); this.last = from.pop(); this.ed._cfg = JSON.parse(this.last); this.tag = null;
+  _step(from, to) {
+    if (this.tool) this.X.swap = null; if (!from.length) return; to.push(this.last); this.last = from.pop(); this.ed._cfg = JSON.parse(this.last); this.tag = null;
     if (this.sel && this.sel.p && !this.get(this.sel.p)) this.sel = null; if (this.sel && this.sel.s !== undefined && !this.conts[this.sel.s]) this.sel = null; this._locate();
     if (this.sel && (this.sel.b || this.sel.b2) && !this.A.blk(this.sel.b || this.sel.b2)) this.sel = null;
     if (!this.auto && this._pg !== undefined && this.cfg.pages.length && !this.pages.some((p) => p.view.path === this.path)) { const pg = this.cfg.pages[Math.min(this._pg, this.cfg.pages.length - 1)]; this.path = pg.path || slug(pg.title); this._locate(); } // Pfad gibt es nach dem Zurück nicht mehr: dieselbe Regelseite nehmen
@@ -3280,6 +3531,7 @@ class HomeCockpitDesign {
   async changed(tag, panel = true) { if (!this.commit(tag)) return; const w = this._stage(); if (this.auto) await w; if (panel) this._panel(); }
   /** Änderung aus einem eingesetzten Formular des Editor-Tabs (Regel, verknüpfte Seite) */
   fromEditor() {
+    if (this.tool === "floors") { clearTimeout(this._ft); this._ft = setTimeout(() => { if (this.commit("ed:floors")) this._bar(); }, 50); return; }
     const act = this.ed.shadowRoot.activeElement, link = this.sel && this.sel.page, had = link && !!this.dz.querySelector("[data-main=hpage]");
     if (!this.commit(act && act.id ? "ed:" + act.id : null)) return;
     if (this.tool) return;
@@ -3314,6 +3566,7 @@ class HomeCockpitDesign {
         <label class="lbl2"><ha-icon icon="mdi:devices"></ha-icon><span>Dieses Gerät<small>Erkannt: ${DEV_KIND[detectDevice().device][0]}, ${DEV_SYS[detectDevice().system][0]}. Stimmt das nicht, wähle hier die Geräteart (nur für diesen Browser).</small></span><select data-k="devown" aria-label="Geräteart">${[["", "automatisch"], ...Object.entries(DEV_KIND).map(([k, x]) => [k, x[0]])].map(([k, l]) => { let o = ""; try { o = localStorage.getItem(DEVICE_KEY) || ""; } catch (e) { /* kein Speicher */ } return `<option value="${k}" ${k === o ? "selected" : ""}>${l}</option>`; }).join("")}</select></label>
         <button data-d="classic"><ha-icon icon="mdi:form-select"></ha-icon><span>Bisheriger Editor<small>Alle Formulare wie vor 0.4</small></span></button></div>`;
     } else if (t[0] === "labels") { if (!this.L.reg) { box.innerHTML = head(t[1], "Lädt …"); st.replaceChildren(box); this.L.open().then(() => { if (this.tool === "labels") this.L.redraw(); }); } else this._labelView(); return; }
+    else if (["templates", "floors"].includes(t[0])) { this.X.view(st); return; }
     else if (t[0] === "seiten") box.innerHTML = head(t[1], t[2]) + this._toolPages();
     else { box.innerHTML = head(t[1], t[2]) + `<div class="tf"></div>`; this.ed._sel = { kind: t[0] }; box.querySelector(".tf").append(this.ed._root.querySelector("#main"), this.ed._root.querySelector("#prev")); this._mainIn = true; }
     st.replaceChildren(box); if (this._mainIn) { this.ed._renderMain(); this.ed._root.querySelector("#prev").innerHTML = ""; }
@@ -3335,14 +3588,14 @@ class HomeCockpitDesign {
   _tabs() {
     const kind = this.auto ? this.auto.gen : "fixed", tabs = this.auto ? this.autos(kind) : this.pages;
     this._$(".dkind").innerHTML = [["fixed", "Eigene Seiten"], ["page", "Regelseiten"], ["floor", "Etagen"], ["room", "Räume"]].map(([k, l]) => `<button data-d="kind" data-v="${k}" aria-pressed="${k === kind}">${l}</button>`).join("");
-    this._$(".dtabs").innerHTML = tabs.map((p) => `<button data-d="tab" data-path="${esc(p.view.path)}" aria-pressed="${this.auto ? p.path === this.auto.path : p.view === this.view}">${esc(p.view.title || p.view.path)}</button>`).join("")
+    this._$(".dstrip").classList.toggle("all", !!(this.tool ? this.tool === "templates" && this.X.t : this.auto && this.auto.all)); this._$(".dstage").classList.toggle("all", !!(!this.tool && this.auto && this.auto.all)); this._$(".dtabs").innerHTML = (["room", "floor"].includes(kind) ? this.alls().filter((x) => x.gen === kind).map((x) => `<button class="alltab" data-d="tab" data-path="${x.path}" aria-pressed="${x.path === this.path}">${x.title}</button>`).join("") : "") + tabs.map((p) => `<button data-d="tab" data-path="${esc(p.view.path)}" aria-pressed="${this.auto ? p.path === this.auto.path : p.view === this.view}">${esc(p.view.title || p.view.path)}</button>`).join("")
       + (this.auto && kind !== "page" ? "" : `<button data-d="newpage" aria-label="${kind === "page" ? "Neue Regelseite" : "Neue feste Seite"}"><ha-icon icon="mdi:plus"></ha-icon></button>`);
     const on = this._$(".dtabs [aria-pressed=true]"), bar = this._$(".dtabs"); if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
     const v = this.view, sec = Array.isArray(v.sections);
     this._$(".dfor").innerHTML = `<div><span>Gestalten für</span><div class="sg" role="group" aria-label="Gestalten für">${[["all", "Alle"], ["tablet", "Tablet"], ["phone", "Handy"]].map(([k, l]) => `<button data-d="devfor" data-v="${k}" aria-pressed="${this.dev === k}">${l}</button>`).join("")}</div></div>
       <label><span>Ansehen als</span><select data-k="devas" aria-label="Ansehen als">${Object.entries(VIEW_AS).filter(([, x]) => this.dev === "all" || x[1] === this.dev).map(([k, x]) => `<option value="${k}" ${k === this.as ? "selected" : ""}>${x[0]}</option>`).join("")}</select></label>`;
     this._$(".dstrip").innerHTML = this.ask ? `<span><b>Änderungen verwerfen?</b> Sie sind noch nicht gespeichert.</span><button class="db" data-d="quit2">Verwerfen</button><button class="db pri" data-d="stay">Weiter gestalten</button>`
-      : `<span>${this.tool === "labels" ? "<b>Wirkt direkt in Home Assistant,</b> aber erst, wenn du dort auf Speichern tippst." : this.tool ? "<b>Einstellungen für das ganze Dashboard.</b> Änderungen gelten erst nach „Speichern“." : this.dev !== "all" ? `<b>Nur am ${DEV_KIND[this.dev][0]}.</b> Größe, Farbe, Platz und Ausblenden weichen dort ab. Geräte, Regeln und neue Karten bleiben gemeinsam.` : this.auto ? (this.A.isPage ? "<b>Regelseite.</b> Passende neue Geräte erscheinen von selbst. Überschrift antippen: Regel. Karte antippen: Aussehen." : this.A.room ? "<b>Automatische Raumseite.</b> Neue Geräte erscheinen von selbst. Karte antippen, um ihr Aussehen zu ändern." : "<b>Automatische Etagenseite.</b> Neue Räume erscheinen von selbst. Knopf antippen, um sein Aussehen zu ändern.") : v.link ? `<b>Verknüpfte Seite.</b> Kommt live aus dem Dashboard „${esc(v.link.dashboard || "Übersicht")}“ und wird dort bearbeitet.` : sec ? "<b>Feste Seite.</b> Karte antippen zum Ändern, am Griff ziehen zum Verschieben."
+      : `<span>${["templates", "floors"].includes(this.tool) ? this.X.strip() : this.tool === "labels" ? "<b>Wirkt direkt in Home Assistant,</b> aber erst, wenn du dort auf Speichern tippst." : this.tool ? "<b>Einstellungen für das ganze Dashboard.</b> Änderungen gelten erst nach „Speichern“." : this.dev !== "all" ? `<b>Nur am ${DEV_KIND[this.dev][0]}.</b> Größe, Farbe, Platz und Ausblenden weichen dort ab. Geräte, Regeln und neue Karten bleiben gemeinsam.` : this.auto ? (this.auto.all ? (this.A.room ? "<b>Vorlage für alle Räume.</b> Was du hier änderst, gilt überall. Die Geräte sind Beispiele aus mehreren Räumen." : "<b>Vorlage für alle Etagen.</b> Was du hier änderst, gilt auf jeder Etage.") : this.A.isPage ? "<b>Regelseite.</b> Passende neue Geräte erscheinen von selbst. Überschrift antippen: Regel. Karte antippen: Aussehen." : this.A.room ? "<b>Automatische Raumseite.</b> Neue Geräte erscheinen von selbst. Karte antippen, um ihr Aussehen zu ändern." : "<b>Automatische Etagenseite.</b> Neue Räume erscheinen von selbst. Knopf antippen, um sein Aussehen zu ändern.") : v.link ? `<b>Verknüpfte Seite.</b> Kommt live aus dem Dashboard „${esc(v.link.dashboard || "Übersicht")}“ und wird dort bearbeitet.` : sec ? "<b>Feste Seite.</b> Karte antippen zum Ändern, am Griff ziehen zum Verschieben."
         : "<b>Seite ohne Raster.</b> Reihenfolge und Inhalt lassen sich ändern, die Größe erst nach dem Umwandeln."}</span>${!this.tool && !this.auto && !v.link && !sec ? `<button class="db" data-d="tosec">In Raster umwandeln</button>` : ""}${!this.tool && !this.auto && v.link ? `<button class="db pri" data-d="linkgo">Dort bearbeiten</button>` : ""}${this.tool ? "" : `<button class="db" data-d="page">Seite einstellen</button>`}`;
   }
   _cols() {
@@ -3512,7 +3765,7 @@ class HomeCockpitDesign {
       + this._sg("gtype", "Anordnung", Object.entries(GROUP_TYPES), c.type) + (c.type === "grid" ? this._sg("gcols", "Spalten", [1, 2, 3, 4].map((x) => [x, x]), c.columns || 3) : "")
       + only + this._sizeForm(p, c) + this._place(p) + (all ? this._b("gdis", "ungroup", "Gruppe auflösen") : "");
     if (c.type === BLOCK_CARD) return this._head(this.label(c), "Automatischer Baustein") + up + (inG ? `<div class="nt">Regel ändern: Zieh den Baustein zuerst aus der Gruppe heraus.</div>`
-      : `<details open><summary>Regel, Kartenart und Treffer</summary><div class="hideNav" data-main="hcard"></div></details>`) + only + this._place(p);
+      : `${this.R.html()}<details open><summary>Kartenart, Darstellung und Treffer</summary><div class="hideNav ${this.R.old ? "showold" : ""}" data-main="hcard"></div></details>`) + only + this._place(p);
     const st = String(c.type || ""), pop = isPopupCard(c), nk = c.type === "heading" ? "heading" : ["entities", "glance", "markdown", "history-graph", "calendar", "todo-list", "statistics-graph"].includes(st) ? "title" : "name";
     const named = ["tile", "button", "gauge", "sensor", "heading", "entities", "glance", "history-graph", "light", "thermostat", "humidifier", "weather-forecast", "todo-list", "statistics-graph", "custom:bubble-card"].includes(st) || nk in c;
     const fn = (this.ed._hass.states[c.entity] || { attributes: {} }).attributes.friendly_name || "";
@@ -3553,6 +3806,7 @@ class HomeCockpitDesign {
       <div class="rw">${this._b("sub", "content-copy", "Karte aus einem Dashboard …", 'data-v="dash"')}${this._b("sub", "dots-horizontal", "Andere Kartenart …", 'data-v="other"')}</div>`;
   }
   _pSub() {
+    if (this.sub.startsWith("rl|")) return this.R.pick();
     const k = this.sub, srch = (l) => `<div><label class="l" for="d-q">${l}</label><input id="d-q" value="${esc(this.q)}" placeholder="Teilwörter" autocomplete="off"></div>`;
     if (k === "copy") return this._head("Kopieren nach …", this.auto ? this.A.label(this.A.cell(this.sel.k)) : this.label(this.get(this.sel.p)), 1) + `<div class="nt">Die Kopie ist eine feste Karte nur auf der gewählten Seite.</div><div class="pk">${this.pages.filter((p) => !p.view.link).map((p) => `<button data-d="cpto" data-path="${esc(p.view.path)}"><ha-icon icon="${esc(p.view.icon || "mdi:view-dashboard-outline")}"></ha-icon><span>${esc(p.view.title || p.view.path)}</span></button>`).join("")}${this.autos().map((a) => `<button data-d="cpto" data-path="${esc(a.path)}"><ha-icon icon="${esc(a.icon || "mdi:floor-plan")}"></ha-icon><span>${esc(a.title)}<small>${a.gen === "room" ? "Raum, " + esc(a.floor.name) : a.gen === "page" ? "Regelseite" : "Etage"}</small></span></button>`).join("")}</div>`;
     if (k === "ent" || k.startsWith("newent:")) return this._head("Gerät wählen", "", 1) + srch("Name, Raum oder ID suchen") + `<div class="pk" data-list="ent">${this._entList()}</div>`;
@@ -3562,10 +3816,11 @@ class HomeCockpitDesign {
   }
   _match(t) { const x = lower(t); return lower(this.q).split(/\s+/).filter(Boolean).every((w) => x.includes(w)); }
   _entList() {
+    const nd = this.tool === "templates" && this.X.t && this.cfg.templates[this.X.t] ? (this.X.examples(this.X.t)[0] || {}).domain : "", near = nd ? (x) => +x.id.startsWith(nd + ".") : null;
     const h = this.ed._hass, dom = this.sub === "newent:gauge" || this.sub === "newent:sensor" ? ["sensor", "number", "input_number"] : this.sub === "newent:toggle" ? ["switch", "light", "input_boolean", "fan", "automation", "cover", "climate"] : null;
     const l = Object.values(h.states).filter((s) => !dom || dom.includes(s.entity_id.split(".")[0])).map((s) => {
       const e = (h.entities || {})[s.entity_id] || {}, a = (h.areas || {})[e.area_id || ((h.devices || {})[e.device_id] || {}).area_id]; return { id: s.entity_id, n: s.attributes.friendly_name || s.entity_id, a: a ? a.name : "" };
-    }).filter((x) => this._match(`${x.n} ${x.a} ${x.id}`)).sort((a, b) => a.n.localeCompare(b.n, "de"));
+    }).filter((x) => this._match(`${x.n} ${x.a} ${x.id}`)).sort((a, b) => (near ? near(b) - near(a) : 0) || a.n.localeCompare(b.n, "de"));
     return l.slice(0, 40).map((x) => `<button data-d="pickent" data-v="${esc(x.id)}"><span>${esc(x.n)}<small>${esc([x.a, x.id].filter(Boolean).join(" · "))}</small></span></button>`).join("") + (l.length > 40 ? `<div class="nt">… und ${l.length - 40} weitere. Weiter eintippen.</div>` : l.length ? "" : `<div class="nt">Nichts gefunden.</div>`);
   }
   _otherList() {
@@ -3669,6 +3924,8 @@ class HomeCockpitDesign {
   async _click(e) {
     if (this.tool === "labels") { const x = e.target.closest("[data-l]"); if (x) { this.L.click(x); return; } }
     const t = e.target.closest("[data-d],.shd"); if (!t || this._eat) return;
+    if (["templates", "floors"].includes(this.tool) && t.dataset.d && this.X.click(t.dataset)) return;
+    if (!this.tool && t.dataset.d && /^rl/.test(t.dataset.d)) { this.R.click(t.dataset); return; }
     if (this.tool === "labels") { const k = t.dataset.d; if (k === "undo") { this.L.undo(); return; } if (["quit", "tback", "gear", "save"].includes(k) && this.L.count) { this.toast("Erst die Labels in Home Assistant speichern oder verwerfen."); return; } }
     if (t.classList.contains("shd") && t.parentElement.dataset.k) { this.A.select(t.parentElement.dataset.k); return; }
     if (t.classList.contains("shd")) { const p = t.parentElement.dataset.p; if (p) this._select(p); return; }
@@ -3676,16 +3933,16 @@ class HomeCockpitDesign {
     this._w = null; const raw = s.p ? this.get(s.p) : null, c = this.work(raw), v = this.view;
     const setGrid = (k, x) => { c.grid_options = { ...(c.grid_options || {}), [k]: x }; this.changed(); };
     switch (d.d) {
-      case "quit": if (this.ed._dirty) { this.ask = true; this._tabs(); this._$(".dstrip").scrollIntoView({ block: "center" }); } else this.leave(this.path); break;
-      case "quit2": this.ed._cfg = clone(this.ed._norm); this.ed._dirty = false; this.hist = []; this.fut = []; this.ask = false; this._locate(); this.leave(this.view.path); break;
+      case "quit": if (this.ed._dirty) { this.ask = true; this._tabs(); this._$(".dstrip").scrollIntoView({ block: "center" }); } else this.leave(this.real); break;
+      case "quit2": this.ed._cfg = clone(this.ed._norm); this.ed._dirty = false; this.hist = []; this.fut = []; this.ask = false; this._locate(); this.leave(this.real); break;
       case "stay": this.ask = false; this._tabs(); break;
       case "undo": this._step(this.hist, this.fut); break;
       case "redo": this._step(this.fut, this.hist); break;
-      case "save": if (this.ed._dirty) { t.disabled = true; t.textContent = "Speichere …"; this.ed._saveTo = absPath(this.cfg, this.path); await this.ed._save(); } else this.leave(this.path); break;
+      case "save": if (this.ed._dirty) { t.disabled = true; t.textContent = "Speichere …"; this.ed._saveTo = absPath(this.cfg, this.real); await this.ed._save(); } else this.leave(this.real); break;
       case "linkgo": if (this.ed._dirty) { this.toast("Erst hier speichern, sonst gehen deine Änderungen verloren."); break; } location.assign(`/${v.link.dashboard || "lovelace"}/${v.link.path}?edit=1`); break; // voll laden: nur dann öffnet HA gleich den Bearbeiten-Modus
       case "devfor": this.dev = d.v; if (d.v !== "all" && VIEW_AS[this.as][1] !== d.v) this.as = d.v === "phone" ? (deviceInfo().system === "android" ? "aph" : "iphone") : deviceInfo().system === "android" ? "atab" : "ipad"; this.render(); break;
-      case "gear": this.sel = null; this.sub = null; this.tool = this.tool ? null : "menu"; this.render(); scrollTo(0, 0); break;
-      case "tool": this.tool = d.v; this.render(); scrollTo(0, 0); break;
+      case "gear": this.X.reset(); this.sel = null; this.sub = null; this.tool = this.tool ? null : "menu"; this.render(); scrollTo(0, 0); break;
+      case "tool": this.X.reset(); this.tool = d.v; this.render(); scrollTo(0, 0); break;
       case "tback": this.tool = this.tool === "menu" ? null : "menu"; this.render(); scrollTo(0, 0); break;
       case "topen": this.tool = null; this._go(d.path); scrollTo(0, 0); break;
       case "tnew": this.tool = null; if (d.v === "page") this._newRule(); else { this.auto = null; await this._click({ target: { closest: () => ({ dataset: { d: "newpage" }, classList: { contains: () => false } }) } }); } break;
@@ -3778,8 +4035,9 @@ class HomeCockpitDesign {
     this.sel = { p: this.find(c) }; this.changed();
   }
   _input(e) {
-    const t = e.target, k = t.dataset.k, v = t.value; if (this.tool) { if (this.tool === "labels" && t.tagName !== "SELECT") this.L.input(t); return; }
-    if (t.id === "d-q") { this.q = v; clearTimeout(this._qt); this._qt = setTimeout(() => { const b = this._$("[data-list]"); if (!b) return; if (b.dataset.list === "ent") b.innerHTML = this._entList(); else if (b.dataset.list === "other") b.innerHTML = this._otherList(); else this._dashList(this._du); }, 150); return; }
+    const t = e.target, k = t.dataset.k, v = t.value; if (this.tool && !(this.tool === "templates" && t.id === "d-q")) { if (this.tool === "labels" && t.tagName !== "SELECT") this.L.input(t); return; }
+    if (t.id === "d-rlt") { clearTimeout(this._rt); this._rt = setTimeout(() => { if (this.sub && this.sub.startsWith("rl|")) this.R.text(v); }, 350); return; }
+    if (t.id === "d-q") { this.q = v; clearTimeout(this._qt); this._qt = setTimeout(() => { const b = this._$("[data-list]"); if (!b) return; if (b.dataset.list === "ent") b.innerHTML = this._entList(); else if (b.dataset.list === "rule") b.innerHTML = this.R.list(); else if (b.dataset.list === "other") b.innerHTML = this._otherList(); else this._dashList(this._du); }, 150); return; }
     if (!k || t.tagName === "SELECT") return;
     if (this.auto) { this.A.input(k, v); if (this.commit(k)) { clearTimeout(this._it); this._it = setTimeout(() => this._stage(), 250); } return; }
     this._w = null; const c = this.sel && this.sel.p ? this.work(this.get(this.sel.p)) : null, [a, b] = k.split(":");
@@ -3791,7 +4049,7 @@ class HomeCockpitDesign {
   }
   _change(e) {
     const t = e.target, k = t.dataset.k, v = t.value; if (k === "devas") { this.as = v; this.sel = this.sel && this.sel.add ? null : this.sel; this.render(); return; } if (k === "devown") { try { if (v) localStorage.setItem(DEVICE_KEY, v); else localStorage.removeItem(DEVICE_KEY); } catch (e2) { this.toast("Dieser Browser speichert nichts."); return; } _devInfo = null; this.render(); this.toast("Gemerkt. Gilt nur in diesem Browser."); return; }
-    if (this.tool) { if (this.tool === "labels") this.L.input(t); return; }
+    if (this.tool) { if (this.tool === "labels") this.L.input(t); else this.X.change(t); return; }
     this._w = null; const c = this.sel && this.sel.p ? this.work(this.get(this.sel.p)) : null;
     if (t.id === "d-ds") { this._dashList(v); return; }
     if (this.auto) return;
@@ -3806,7 +4064,7 @@ class HomeCockpitDesign {
 
   // ---- Ziehen und Größe ändern: Maus überall auf der Karte, Finger nur am Griff (sonst ließe sich nicht scrollen)
   _down(e) {
-    if (e.button) return; if (this.auto) { this.A.down(e); return; }
+    if (e.button) return; if (this.tool) { this.X.down(e); return; } if (this.auto) { this.A.down(e); return; }
     const rs = e.target.closest("[data-rs]"), grip = e.target.closest("[data-grip]"), el = e.target.closest(".cell[data-p]");
     if (!el || (!rs && !grip && (e.pointerType !== "mouse" || !e.target.classList.contains("shd")))) return;
     const p = el.dataset.p, c = this.get(p);

@@ -59,6 +59,8 @@ room:
         Wohnzimmer: [{ id: karte-1, after: cover.beispiel, card: { type: markdown, content: Hallo } }]
 floor_rooms: { by_entity: { Küche: { color: red } } } # Raumknöpfe (Schlüssel = Bereichsname)
 floor_open: { name: Noch offen }                      # Abschnitt „Offen“
+areas_off: [Keller]                                   # Räume ohne Seite und ohne Karten (seit 0.7.0)
+icons: { Küche: "mdi:stove" }                         # eigene Symbole für Etagen und Räume (seit 0.7.0)
 ```
 
 **Geräte (seit 0.6.0):** Das Dashboard entsteht in jedem Browser neu, deshalb kann HomeCockpit das Gerät beim Erzeugen berücksichtigen. Home Assistant selbst kennt als Bedingung nur die Bildschirmgröße. Die Schlüssel beginnen mit `hc_` und werden entfernt, bevor Home Assistant die Karte bekommt:

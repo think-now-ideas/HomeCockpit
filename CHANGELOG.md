@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.7.0 – 24.12.2026
+- **Kartenvorlagen gestalten** (Zahnrad): Jede Vorlage zeigt sich mit bis zu drei echten Geräten. Größe ziehen, Farbe, Zustand, Tasten und Symbol antippen, umbenennen, duplizieren, neu anlegen. HomeCockpit wählt die Geräte selbst; über „Gerät tauschen“ nimmst du andere. „Alle Einstellungen dieser Karte“ und die Textansicht gibt es auch hier. Eine Vorlage, die noch verwendet wird, lässt sich nicht löschen.
+- **„Alle Räume“ und „Alle Etagen“:** Der erste Reiter zeigt den gemeinsamen Aufbau mit Beispielgeräten aus mehreren Räumen. Was du dort änderst, gilt überall. Bausteine lassen sich am Griff ziehen, auch in die andere Spalte. Weicht ein Raum ab, steht das am Baustein; „An die Vorlage angleichen“ nimmt das eigene Aussehen zurück.
+- **Etagen und Räume** (Zahnrad): am Griff ordnen, mit dem Schalter aus dem Dashboard nehmen, Symbol und Adresse antippen. In Home Assistant wird dabei nichts geändert. Die bisherigen Textfelder stehen unter „Alle Felder als Text“.
+- **Regel als Satz:** „Zeige alle Rollläden im Raum Wohnzimmer, aber nicht …“. Jedes Wort lässt sich antippen; die Auswahl zeigt, wie viele Geräte passen. Gilt für Räume, Regelseiten und automatische Bausteine auf eigenen Seiten. Die Textfelder bleiben über „Regel als Textfelder zeigen“ erreichbar.
+- Neue Schlüssel im Bauplan: `areas_off` (ausgeschaltete Räume) und `icons` (eigene Symbole). Ohne sie sehen alle Seiten aus wie bisher.
+
 ## 0.6.0 – 24.12.2026
 - **Regelseiten im Gestalten-Modus.** Seiten wie „Batterien“ oder „Heizung“ gestaltest du jetzt direkt auf der Seite: Karten antippen, ziehen, Größe und Farbe ändern, Bausteine ordnen, duplizieren und neue anlegen. Nach Räumen gruppierte Bausteine lassen sich je Raum einstellen.
 - **Zahnrad: alle Einstellungen in der neuen Oberfläche.** Seiten und Reihenfolge, Etagen und Räume, Kartenvorlagen, Nicht zugeordnet, Aus Bestand übernehmen, Bauplan und letzte Sicherung. Rückgängig und Speichern gelten auch dort. Der bisherige Editor bleibt über das Zahnrad erreichbar.

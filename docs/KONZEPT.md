@@ -38,7 +38,28 @@ Baustein = Filter + Kartenart + Darstellung (+ limit, shared, visible_state)
 Gerätesuche überall nach Teilwörtern (Name, Bereich, deutsche Geräteart).
 
 ## Gestalten-Modus (seit 0.4.0)
-Feste Seiten werden auf der Seite selbst bearbeitet. Der Modus läuft in der Editor-Ansicht (`homecockpit#gestalten=<pfad>`) und nutzt `hui-card` von Home Assistant: echte Karten, echte Mindestgrößen (`getGridOptions`), 12er-Raster mit 56-px-Zeilen. Er arbeitet auf demselben Bauplan wie der Editor-Tab; dessen Formulare (Regeln, verknüpfte Seite) werden eingesetzt statt nachgebaut. Geplant: Räume und Etagen mit „nur diese / alle hier / alle im Haus“, danach eigene Seiten.
+Feste Seiten werden auf der Seite selbst bearbeitet. Der Modus läuft in der Editor-Ansicht (`homecockpit#gestalten=<pfad>`) und nutzt `hui-card` von Home Assistant: echte Karten, echte Mindestgrößen (`getGridOptions`), 12er-Raster mit 56-px-Zeilen. Er arbeitet auf demselben Bauplan wie der Editor-Tab; dessen Formulare (Regeln, verknüpfte Seite) werden eingesetzt statt nachgebaut. Geplant: eigene Seiten mit Regeln und der Bereich hinter dem Zahnrad.
+
+**Räume und Etagen (seit 0.5.0):** Automatische Karten stehen nicht in der Konfiguration, sondern entstehen aus Bausteinen. Gespeichert wird nur die Abweichung, die engere Stufe gewinnt; `null` nimmt einen Wert der weiteren Stufe zurück:
+
+```yaml
+room:
+  left:
+    - name: Rollladen
+      any: [{ domain: cover }]
+      card_options: { color: teal }              # alle im Haus
+      by_area:                                   # alle hier
+        Wohnzimmer: { grid_options: { columns: 12 } }
+      by_entity:                                 # nur diese
+        cover.beispiel: { name: Terrassentür, icon: "mdi:door" }
+      order: [cover.beispiel]                    # Reihenfolge, Rest alphabetisch
+      hide: [cover.beispiel_2]                   # belegt, aber nicht gezeigt
+      include: [light.beispiel]                  # von Hand in diesen Baustein geholt
+      extra:                                     # feste Karten je Raum
+        Wohnzimmer: [{ id: karte-1, after: cover.beispiel, card: { type: markdown, content: Hallo } }]
+floor_rooms: { by_entity: { Küche: { color: red } } } # Raumknöpfe (Schlüssel = Bereichsname)
+floor_open: { name: Noch offen }                      # Abschnitt „Offen“
+```
 
 ## Architektur (Vorschlag)
 - **Frontend-only als Start** (HACS „Dashboard“-Plugin, eine JS-Datei, kein Build):

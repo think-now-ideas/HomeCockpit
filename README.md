@@ -14,14 +14,16 @@ Dashboard-Strategie für Home Assistant: baut Dashboards **nach Regeln** (Etagen
 - **Kartenvorlagen** aus vorhandenen Karten (auch Mushroom, button-card …): Gerät wird zu `{entity}`, Name zu `{name}`
 - **Feste Seiten** bleiben erhalten (Startseite mit Uhr, Kamera …) – „Aus Bestand übernehmen“ liest ein bestehendes Dashboard ein
 - **Warum ist diese Karte hier?**, Ausnahmen per Haken, **Nicht zugeordnet** mit Grund
-- **Gestalten** (ab 0.4.0): feste Seiten direkt auf der Seite bearbeiten – Karten ziehen, Größe ändern, Farbe und Symbol wählen, Gruppen öffnen, duplizieren, rückgängig. Mit den echten Karten, auch am Handy
+- **Gestalten**: Seiten direkt auf der Seite bearbeiten – Karten ziehen, Größe ändern, Farbe und Symbol wählen, duplizieren, rückgängig. Mit den echten Karten, auch am Handy. Feste Seiten ab 0.4.0, **Räume und Etagen ab 0.5.0**: jede Änderung gilt nur für diese Karte, für alle hier oder für alle im Haus
 - **Feste Seiten bearbeiten**: Karten verschieben, duplizieren, bearbeiten, aus anderen Dashboards einfügen – oder mit **„Automatisch machen“** in eine Regel verwandeln
 - Editor-Tab **„HomeCockpit“** nur für Admins, Speichern mit Rückgängig, Hinweis bei veralteter Datei im Browser-Cache
 - Optional mit [Home Rhythm](https://github.com/think-now-ideas/homeRhythm) (ab 0.9.13): Räume, die Home Rhythm kennt, bekommen dessen Raumknopf und Raumkarte, der Verlauf zeigt den Raumfühler. Ohne Home Rhythm gibt es Thermostat-Karten.
 
-> Status: **frühe Testversion (0.4.x)**. Bitte zuerst in einem neuen Test-Dashboard ausprobieren.
+> Status: **frühe Testversion (0.5.x)**. Bitte zuerst in einem neuen Test-Dashboard ausprobieren.
 
 ![Gestalten: feste Seite mit Einstellungsfeld](docs/gestalten.png)
+
+![Gestalten: Raumseite, Änderung für alle Rollläden im Raum](docs/gestalten-raum.png)
 
 ## Installation (HACS)
 1. HACS → ⋮ → **Benutzerdefinierte Repositories** → `https://github.com/think-now-ideas/HomeCockpit`, Typ **Dashboard** → Hinzufügen.

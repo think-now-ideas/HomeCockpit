@@ -1,5 +1,18 @@
 # Änderungen
 
+## 0.5.0 – 24.12.2026
+- **„Gestalten“ jetzt auch für Räume und Etagen.** Der Knopf unten rechts erscheint auf jeder Raum- und Etagenseite; oben wechselst du zwischen „Eigene Seiten“, „Etagen“ und „Räume“.
+  - Jede automatische Karte lässt sich antippen: Breite, Höhe, Farbe, Zustand, Symbol über dem Text, Regler, Name und Symbol. Dazu wählst du, wofür die Änderung gilt: **Nur diese, Alle hier oder Alle im Haus**. Betroffene Karten werden gestrichelt markiert.
+  - Eigene Einstellungen tragen das Schild „eigen“ und bleiben erhalten, wenn du alle änderst. „Wieder automatisch gestalten“ nimmt sie zurück, „Aussehen dieser Karte für alle übernehmen“ verteilt sie.
+  - Karten ziehen: eigene Reihenfolge je Baustein, auch in einen anderen Baustein. Ausblenden und wieder zeigen.
+  - **Duplizieren**, „Kopieren nach …“ (jede Seite, auch Räume) und „+ Karte“ legen feste Karten nur für diesen Raum oder diese Etage an.
+  - Überschrift antippen: Regel, Kartenart, Treffer, Reihenfolge, Spalte, Duplizieren und Entfernen des Bausteins; „+ Baustein“ legt einen neuen an.
+  - Listen: Zeilen umbenennen, ordnen, ausblenden oder die ganze Liste in einzelne Kacheln umwandeln.
+  - Etagen: Raumknöpfe ordnen (gilt als Raum-Reihenfolge), gestalten und ausblenden. Geschlossene Fenster und Türen erscheinen beim Gestalten blass mit „nur wenn offen“.
+- Ohne neue Einstellungen sehen alle Seiten aus wie bisher. Seiten mit eigenen Regeln werden vorerst weiter im Editor-Tab eingestellt.
+- Behoben: „Alle Einstellungen dieser Karte“ meldete „nicht verfügbar“, wenn auf der Seite noch keine Gruppe geladen war.
+- Behoben: „Karte aus Dashboard als Vorlage …“ öffnete die Liste unsichtbar weit unten; jetzt springt die Ansicht dorthin und beginnt mit einem Dashboard, das Karten hat.
+
 ## 0.4.0 – 24.12.2026
 - **Neu: „Gestalten“ – feste Seiten direkt auf der Seite bearbeiten.** Der runde Knopf „Gestalten“ unten rechts (nur für Admins) öffnet die Seite mit den echten Karten im echten Raster:
   - Karte antippen: Gerät, Breite, Höhe, Farbe, Name, Symbol, Zustand und „Beim Antippen“ stehen im dunklen Feld daneben, am Handy darunter. Mindestgrößen von Home Assistant werden beachtet. „Alle Einstellungen dieser Karte“ öffnet den Editor von Home Assistant bzw. der Karte im selben Feld.

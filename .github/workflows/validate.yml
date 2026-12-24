@@ -1,0 +1,27 @@
+# Prüft bei jedem Push: Syntax, Version an allen Stellen und die Vorgaben von HACS.
+name: Prüfen
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  datei:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax
+        run: node --check dist/home-cockpit-strategy.js
+      - name: Version
+        run: node tests/version.mjs
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: plugin

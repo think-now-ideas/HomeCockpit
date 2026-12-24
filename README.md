@@ -14,16 +14,20 @@ Dashboard-Strategie für Home Assistant: baut Dashboards **nach Regeln** (Etagen
 - **Kartenvorlagen** aus vorhandenen Karten (auch Mushroom, button-card …): Gerät wird zu `{entity}`, Name zu `{name}`
 - **Feste Seiten** bleiben erhalten (Startseite mit Uhr, Kamera …) – „Aus Bestand übernehmen“ liest ein bestehendes Dashboard ein
 - **Warum ist diese Karte hier?**, Ausnahmen per Haken, **Nicht zugeordnet** mit Grund
-- **Gestalten**: Seiten direkt auf der Seite bearbeiten – Karten ziehen, Größe ändern, Farbe und Symbol wählen, duplizieren, rückgängig. Mit den echten Karten, auch am Handy. Feste Seiten ab 0.4.0, **Räume und Etagen ab 0.5.0**: jede Änderung gilt nur für diese Karte, für alle hier oder für alle im Haus
+- **Gestalten**: Seiten direkt auf der Seite bearbeiten – Karten ziehen, Größe ändern, Farbe und Symbol wählen, duplizieren, rückgängig. Mit den echten Karten, auch am Handy. Feste Seiten ab 0.4.0, **Räume und Etagen ab 0.5.0, Regelseiten ab 0.6.0**: jede Änderung gilt nur für diese Karte, für alle hier oder für alle im Haus
+- **Handy, Tablet, iOS, Android** (ab 0.6.0): Karten nur auf bestimmten Geräten zeigen, Aussehen und Reihenfolge je Geräteart – bei gemeinsamen Bausteinen
+- **Labels zuordnen** (ab 0.6.0): vielen Geräten auf einmal Label und Bereich geben, mit Vorschau der Wirkung
 - **Feste Seiten bearbeiten**: Karten verschieben, duplizieren, bearbeiten, aus anderen Dashboards einfügen – oder mit **„Automatisch machen“** in eine Regel verwandeln
 - Editor-Tab **„HomeCockpit“** nur für Admins, Speichern mit Rückgängig, Hinweis bei veralteter Datei im Browser-Cache
-- Optional mit [Home Rhythm](https://github.com/think-now-ideas/homeRhythm) (ab 0.9.13): Räume, die Home Rhythm kennt, bekommen dessen Raumknopf und Raumkarte, der Verlauf zeigt den Raumfühler. Ohne Home Rhythm gibt es Thermostat-Karten.
+- Optional mit [HomeRhythm](https://github.com/think-now-ideas/HomeRhythm) (ab 0.9.13): Räume, die Home Rhythm kennt, bekommen dessen Raumknopf und Raumkarte, der Verlauf zeigt den Raumfühler. Ohne Home Rhythm gibt es Thermostat-Karten.
 
-> Status: **frühe Testversion (0.5.x)**. Bitte zuerst in einem neuen Test-Dashboard ausprobieren.
+> Status: **frühe Testversion (0.6.x)**. Bitte zuerst in einem neuen Test-Dashboard ausprobieren.
 
 ![Gestalten: feste Seite mit Einstellungsfeld](docs/gestalten.png)
 
 ![Gestalten: Raumseite, Änderung für alle Rollläden im Raum](docs/gestalten-raum.png)
+
+![Gestalten für das Handy: eigene Größe bei gemeinsamen Bausteinen](docs/gestalten-handy.png)
 
 ## Installation (HACS)
 1. HACS → ⋮ → **Benutzerdefinierte Repositories** → `https://github.com/think-now-ideas/HomeCockpit`, Typ **Dashboard** → Hinzufügen.
@@ -41,11 +45,11 @@ strategy:
 Neue Versionen erscheinen in HACS als Update (z. B. „0.3.0 → 0.3.1“). Danach Seite neu laden. Zeigt der Editor oben einen Hinweis „Auf deinem HA liegt Version …“, hat der Browser/die App noch die alte Datei: HA-App → Einstellungen → Companion App → Fehlerbehebung → Frontend-Cache zurücksetzen.
 
 ## Wichtig
-- Im erzeugten Dashboard **nicht** „Kontrolle übernehmen“ wählen – das friert alles als YAML ein. Änderungen im Tab HomeCockpit.
+- Im erzeugten Dashboard **nicht** „Kontrolle übernehmen“ wählen – das friert alles als YAML ein. Änderungen über „Gestalten“ oder im Tab HomeCockpit.
 - Strategien werden beim Öffnen berechnet; neue Geräte erscheinen automatisch, sobald Bereich/Label stimmen.
 
 ## Datenschutz
-Die Datei liest nur, was das Home-Assistant-Frontend ohnehin hat (Entitäten, Geräte, Bereiche, Etagen, Labels, Dashboards, ggf. die Raumliste von Home Rhythm). Sie lädt nichts aus dem Internet und sendet nichts nach außen. Gespeichert wird nur in der Konfiguration des eigenen Dashboards (und eine Sicherung für „Rückgängig“ im Browser).
+Die Datei liest nur, was das Home-Assistant-Frontend ohnehin hat (Entitäten, Geräte, Bereiche, Etagen, Labels, Dashboards, ggf. die Raumliste von Home Rhythm). Sie lädt nichts aus dem Internet und sendet nichts nach außen. Die Geräteart (Handy, Tablet, iOS, Android) erkennt sie im Browser selbst; auch das verlässt das Gerät nicht. Labels und Bereiche ändert sie in Home Assistant nur über „Labels zuordnen“ und erst auf Knopfdruck. Gespeichert wird nur in der Konfiguration des eigenen Dashboards (und eine Sicherung für „Rückgängig“ im Browser).
 
 ## Konzept
 Siehe [docs/KONZEPT.md](docs/KONZEPT.md).

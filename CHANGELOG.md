@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.6.0 – 24.12.2026
+- **Regelseiten im Gestalten-Modus.** Seiten wie „Batterien“ oder „Heizung“ gestaltest du jetzt direkt auf der Seite: Karten antippen, ziehen, Größe und Farbe ändern, Bausteine ordnen, duplizieren und neue anlegen. Nach Räumen gruppierte Bausteine lassen sich je Raum einstellen.
+- **Zahnrad: alle Einstellungen in der neuen Oberfläche.** Seiten und Reihenfolge, Etagen und Räume, Kartenvorlagen, Nicht zugeordnet, Aus Bestand übernehmen, Bauplan und letzte Sicherung. Rückgängig und Speichern gelten auch dort. Der bisherige Editor bleibt über das Zahnrad erreichbar.
+- **„Anzeigen auf“:** Jede Karte, Gruppe und jeder Abschnitt lässt sich auf Handy, Tablet oder Computer und auf iPhone/iPad, Android oder andere Systeme beschränken. HomeCockpit erkennt das Gerät selbst. Stimmt die Geräteart nicht, stellst du sie über das Zahnrad je Browser fest ein.
+- **Handy und Tablet mit gemeinsamen Bausteinen:** „Gestalten für“ Alle, Tablet oder Handy. Größe, Farbe, Name, Platz und Ausblenden dürfen je Gerät abweichen. Geräte, Regeln und neue Karten bleiben gemeinsam. „Ansehen als“ zeigt die Seite wie auf dem gewählten Gerät.
+- **Werkzeug „Labels zuordnen“** (Zahnrad): viele Geräte suchen, auswählen und auf einmal mit Label oder Bereich versehen, auch mit neuen Labels. Vor dem Speichern steht da, was sich im Dashboard ändert. Das letzte Speichern lässt sich zurücknehmen.
+- Verknüpfte Seiten zeigen im Gestalten-Modus ihre echten Karten; „Dort bearbeiten“ öffnet das Ursprungs-Dashboard im Bearbeiten-Modus.
+- Karten, die gerade nichts anzeigen, erscheinen beim Gestalten mit ihrem Namen. Schilder an schmalen Karten verdecken den Namen nicht mehr.
+- Behoben: Änderte sich in Home Assistant ein Gerät, Label oder Bereich, während du gestaltet hast, gingen ungespeicherte Änderungen verloren.
+- Behoben: „Alle Einstellungen dieser Karte“ und Formulare verschwinden nicht mehr, wenn du die Seite über Rückgängig wechselst.
+
 ## 0.5.0 – 24.12.2026
 - **„Gestalten“ jetzt auch für Räume und Etagen.** Der Knopf unten rechts erscheint auf jeder Raum- und Etagenseite; oben wechselst du zwischen „Eigene Seiten“, „Etagen“ und „Räume“.
   - Jede automatische Karte lässt sich antippen: Breite, Höhe, Farbe, Zustand, Symbol über dem Text, Regler, Name und Symbol. Dazu wählst du, wofür die Änderung gilt: **Nur diese, Alle hier oder Alle im Haus**. Betroffene Karten werden gestrichelt markiert.

@@ -33,12 +33,12 @@ Baustein = Filter + Kartenart + Darstellung (+ limit, shared, visible_state)
 1. **Aufbau**: links Gliederung (Baum), Mitte Baustein-Editor mit Trefferliste, rechts Live-Vorschau mit den echten Ansichten. Klick auf eine Karte → **„Warum ist diese Karte hier?“** (Ansicht, Abschnitt, Baustein, Regel) mit „hier ausblenden“, „nur diese anders darstellen“.
 2. **Nicht zugeordnet**: Entitäten, die kein Baustein erfasst, mit Grund (z. B. „Bereich hat keine Etage“, „Schalter ohne Label licht“).
 3. **Mit Bestand abgleichen**: bestehende Dashboards lesen (`lovelace/config`), Muster erkennen (gleicher Aufbau auf mehreren Unterseiten, gleiche button-card-Vorlage n-mal), Vorschläge zum Übernehmen; Abdeckung: im Bestand / abgedeckt / fehlen (mit Grund) / neu dazu.
-4. **Labels zuordnen** (geplant): viele Entitäten auf einmal mit Labels/Bereichen versehen (HA `config/entity_registry/update`). Ohne saubere Labels funktioniert das Prinzip nicht.
+4. **Labels zuordnen** (seit 0.6.0): viele Entitäten auf einmal mit Labels/Bereichen versehen (HA `config/entity_registry/update`). Ohne saubere Labels funktioniert das Prinzip nicht.
 5. **Kartenvorlagen** (geplant): eigene Kartenarten aus vorhandenen Karten ableiten, mit Vorschau.
 Gerätesuche überall nach Teilwörtern (Name, Bereich, deutsche Geräteart).
 
 ## Gestalten-Modus (seit 0.4.0)
-Feste Seiten werden auf der Seite selbst bearbeitet. Der Modus läuft in der Editor-Ansicht (`homecockpit#gestalten=<pfad>`) und nutzt `hui-card` von Home Assistant: echte Karten, echte Mindestgrößen (`getGridOptions`), 12er-Raster mit 56-px-Zeilen. Er arbeitet auf demselben Bauplan wie der Editor-Tab; dessen Formulare (Regeln, verknüpfte Seite) werden eingesetzt statt nachgebaut. Geplant: eigene Seiten mit Regeln und der Bereich hinter dem Zahnrad.
+Feste Seiten werden auf der Seite selbst bearbeitet. Der Modus läuft in der Editor-Ansicht (`homecockpit#gestalten=<pfad>`) und nutzt `hui-card` von Home Assistant: echte Karten, echte Mindestgrößen (`getGridOptions`), 12er-Raster mit 56-px-Zeilen. Er arbeitet auf demselben Bauplan wie der Editor-Tab; dessen Formulare (Regeln, verknüpfte Seite) werden eingesetzt statt nachgebaut. Regelseiten und der Bereich hinter dem Zahnrad kamen mit 0.6.0 dazu.
 
 **Räume und Etagen (seit 0.5.0):** Automatische Karten stehen nicht in der Konfiguration, sondern entstehen aus Bausteinen. Gespeichert wird nur die Abweichung, die engere Stufe gewinnt; `null` nimmt einen Wert der weiteren Stufe zurück:
 
@@ -59,6 +59,23 @@ room:
         Wohnzimmer: [{ id: karte-1, after: cover.beispiel, card: { type: markdown, content: Hallo } }]
 floor_rooms: { by_entity: { Küche: { color: red } } } # Raumknöpfe (Schlüssel = Bereichsname)
 floor_open: { name: Noch offen }                      # Abschnitt „Offen“
+```
+
+**Geräte (seit 0.6.0):** Das Dashboard entsteht in jedem Browser neu, deshalb kann HomeCockpit das Gerät beim Erzeugen berücksichtigen. Home Assistant selbst kennt als Bedingung nur die Bildschirmgröße. Die Schlüssel beginnen mit `hc_` und werden entfernt, bevor Home Assistant die Karte bekommt:
+
+```yaml
+- type: tile                                   # feste Karte
+  entity: cover.beispiel
+  hc_only: { device: [phone], system: [ios] }  # nur auf dem iPhone
+  hc_device:
+    phone: { grid_options: { columns: 12 } }   # am Handy breiter
+room:
+  left:
+    - name: Rollladen
+      any: [{ domain: cover }]
+      card_options: { hc_only: { device: [tablet, pc] } }
+      by_device:                               # gleiche Stufen wie oben, nur für dieses Gerät
+        phone: { order: [cover.beispiel], hide: [cover.beispiel_2], card_options: { color: teal } }
 ```
 
 ## Architektur (Vorschlag)

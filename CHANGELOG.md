@@ -1,5 +1,18 @@
 # Änderungen
 
+## 0.4.0 – 24.12.2026
+- **Neu: „Gestalten“ – feste Seiten direkt auf der Seite bearbeiten.** Der runde Knopf „Gestalten“ unten rechts (nur für Admins) öffnet die Seite mit den echten Karten im echten Raster:
+  - Karte antippen: Gerät, Breite, Höhe, Farbe, Name, Symbol, Zustand und „Beim Antippen“ stehen im dunklen Feld daneben, am Handy darunter. Mindestgrößen von Home Assistant werden beachtet. „Alle Einstellungen dieser Karte“ öffnet den Editor von Home Assistant bzw. der Karte im selben Feld.
+  - Verschieben am Griff, auch in andere Abschnitte; Größe am Punkt unten rechts ziehen. Ohne Ziehen: „Früher“ und „Später“.
+  - **Gruppen** (Stapel und Raster): öffnen, Karten darin bearbeiten, hinein- und herausziehen, Anordnung wechseln, auflösen, neu anlegen.
+  - **Duplizieren** von Karten, Gruppen, Abschnitten und Seiten; „Kopieren nach …“ auf eine andere feste Seite.
+  - Rückgängig und Wiederholen Schritt für Schritt; Verwerfen fragt nach.
+  - Karten hinzufügen: häufige Arten, alle installierten Kartenarten oder aus einem anderen Dashboard.
+  - Automatische Bausteine: Regel, Kartenart und Treffer direkt im Feld ändern; „Automatisch machen“ wie bisher.
+  - Seiten anlegen, umbenennen, verschieben, entfernen; Seiten ohne Raster in ein Raster umwandeln.
+- Der bisherige Editor-Tab bleibt vollständig erhalten (Zahnrad im Gestalten-Modus). Räume, Etagen und eigene Seiten werden vorerst weiter dort eingestellt.
+- Neue Einstellung unter „Etagen & Raumknöpfe“: Knopf „Gestalten“ ausblenden (`design_button: false`)
+
 ## 0.3.13 – 15.11.2026
 - Zwei Code-Kommentare nennen einen neutralen Beispielpfad (`/mein-dashboard`) statt eines echten Dashboard-Pfads. Keine Funktionsänderung.
 

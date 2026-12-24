@@ -1,7 +1,11 @@
 /*
  * HomeCockpit – Dashboard-Strategie für Home Assistant
  * ====================================================
- * Version 0.3.13 · Stand 15.11.2026
+ * Version 0.4.0 · Stand 24.12.2026
+ *
+ * Neu in 0.4: „Gestalten“ – feste Seiten direkt auf der Seite bearbeiten (ziehen, Größe, Farbe, Gruppen,
+ * duplizieren, rückgängig) mit den echten Karten im echten Raster. Knopf auf der Seite nur für Admins,
+ * abschaltbar mit `design_button: false`.
  *
  * Neu in 0.3.9: Home Rhythm (ab 0.9.13) – Räume, die Home Rhythm kennt, bekommen dessen Raumknopf
  * (`layout: knopf`) und rechts die Raumkarte (`layout: tablet`) mit dem Verlauf des Raumfühlers.
@@ -41,7 +45,7 @@
  * und ggf. die Raumliste von Home Rhythm per Websocket. Sie schreibt nichts, lädt nichts nach und sendet nichts nach außen.
  */
 
-const VERSION = "0.3.13";
+const VERSION = "0.4.0";
 const LOGO = `<svg class="hclogo" aria-label="HomeCockpit" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="10 20 2790 700"><path fill="#00baba" d="M777.09,701.32l-4.58-320.59,159.85,2.4L476.11,27.59,19.86,383.13l131.46,3.42,5.88,315.74L777.09,701.32ZM469.2,409.08h-92.66v-92.66h92.66V409.08ZM469.2,302.61h-92.66v-92.64h92.66V302.61ZM575.67,409.08h-92.65v-92.66h92.65V409.08ZM575.67,302.61h-92.65v-92.64h92.65V302.61Z"/><g fill="#fff" fill-rule="evenodd"><path d="M652.63,653.71h-352.49c-2.67,0-4.83-2.16-4.83-4.83v-186.81c0-2.67,2.16-4.83,4.83-4.83h352.49c2.67,0,4.83,2.16,4.83,4.83v186.81C657.46,651.55,655.3,653.71,652.63,653.71H652.63ZM304.97,644.04h342.83v-177.14h-342.83V644.04Z"/><path d="M447.04,536.29h-99.64c-2.67,0-4.83-2.16-4.83-4.83,0-30.14,24.52-54.66,54.65-54.66s54.66,24.52,54.66,54.66C451.88,534.13,449.71,536.29,447.04,536.29H447.04ZM352.5,526.62h89.45c-2.42-22.54-21.55-40.15-44.72-40.15C374.05,486.47,354.91,504.08,352.5,526.62Z"/><path d="M397.22,500.29c-2.67,0-4.83-2.16-4.83-4.83v-13.82c0-2.67,2.16-4.84,4.83-4.84s4.84,2.17,4.84,4.84v13.82C402.06,498.13,399.89,500.29,397.22,500.29Z"/><path d="M422.68,510.84c-1.24,0-2.48-.47-3.42-1.42-1.89-1.89-1.89-4.95,0-6.83l9.77-9.78c1.89-1.89,4.95-1.89,6.84,0,1.88,1.89,1.88,4.95,0,6.84l-9.78,9.77C425.15,510.37,423.91,510.84,422.68,510.84Z"/><path d="M371.77,510.84c-1.24,0-2.47-.47-3.42-1.42l-9.77-9.77c-1.89-1.89-1.89-4.95,0-6.84,1.89-1.89,4.95-1.89,6.83,0l9.78,9.78c1.89,1.88,1.89,4.94,0,6.83C374.24,510.36,373.01,510.84,371.77,510.84Z"/><path d="M390.22,536.29c-1.24,0-2.48-.47-3.42-1.42-1.89-1.88-1.89-4.94,0-6.83l14.01-14.02c1.89-1.88,4.95-1.88,6.84,0,1.89,1.89,1.89,4.95,0,6.84l-14.02,14.01C392.69,535.82,391.45,536.29,390.22,536.29Z"/><path d="M605.36,536.29h-99.63c-2.67,0-4.84-2.16-4.84-4.83,0-30.14,24.52-54.66,54.66-54.66s54.65,24.52,54.65,54.66C610.2,534.13,608.03,536.29,605.36,536.29H605.36ZM510.82,526.62h89.45c-2.42-22.54-21.55-40.15-44.73-40.15C532.37,486.47,513.24,504.08,510.82,526.62Z"/><path d="M555.55,500.29c-2.67,0-4.84-2.16-4.84-4.83v-13.82c0-2.67,2.17-4.84,4.84-4.84s4.83,2.17,4.83,4.84v13.82C560.38,498.13,558.21,500.29,555.55,500.29Z"/><path d="M581,510.84c-1.24,0-2.47-.47-3.42-1.42-1.88-1.89-1.88-4.95,0-6.83l9.78-9.78c1.88-1.89,4.94-1.89,6.83,0s1.89,4.95,0,6.84l-9.77,9.77C583.47,510.37,582.23,510.84,581,510.84Z"/><path d="M530.09,510.84c-1.24,0-2.47-.47-3.42-1.42l-9.77-9.77c-1.89-1.89-1.89-4.95,0-6.84,1.89-1.89,4.95-1.89,6.83,0l9.78,9.78c1.89,1.88,1.89,4.94,0,6.83C532.57,510.36,531.33,510.84,530.09,510.84Z"/><path d="M562.55,536.29c-1.23,0-2.47-.47-3.41-1.42l-14.02-14.01c-1.89-1.89-1.89-4.95,0-6.84,1.89-1.88,4.95-1.88,6.83,0l14.02,14.02c1.89,1.89,1.89,4.95,0,6.83C565.03,535.82,563.79,536.29,562.55,536.29Z"/><path d="M363.75,634.14c-2.67,0-4.84-2.16-4.84-4.83v-20.8c0-2.66,2.17-4.83,4.84-4.83s4.83,2.17,4.83,4.83v20.8C368.58,631.98,366.41,634.14,363.75,634.14H363.75ZM363.75,580.67c-2.67,0-4.84-2.17-4.84-4.84v-20.79c0-2.67,2.17-4.83,4.84-4.83s4.83,2.16,4.83,4.83v20.79C368.58,578.5,366.41,580.67,363.75,580.67Z"/><path d="M363.75,613.35c-11.68,0-21.18-9.5-21.18-21.18s9.5-21.17,21.18-21.17,21.17,9.5,21.17,21.17S375.42,613.35,363.75,613.35H363.75ZM363.75,580.67c-6.35,0-11.51,5.16-11.51,11.5s5.16,11.51,11.51,11.51,11.5-5.16,11.5-11.51S370.09,580.67,363.75,580.67Z"/><path d="M413.64,634.14c-2.67,0-4.83-2.16-4.83-4.83v-20.8c0-2.66,2.16-4.83,4.83-4.83s4.83,2.17,4.83,4.83v20.8C418.47,631.98,416.31,634.14,413.64,634.14H413.64ZM413.64,580.67c-2.67,0-4.83-2.17-4.83-4.84v-20.79c0-2.67,2.16-4.83,4.83-4.83s4.83,2.16,4.83,4.83v20.79C418.47,578.5,416.31,580.67,413.64,580.67Z"/><path d="M413.64,613.35c-11.67,0-21.17-9.5-21.17-21.18s9.5-21.17,21.17-21.17,21.17,9.5,21.17,21.17S425.31,613.35,413.64,613.35H413.64ZM413.64,580.67c-6.35,0-11.51,5.16-11.51,11.5s5.16,11.51,11.51,11.51,11.51-5.16,11.51-11.51S419.98,580.67,413.64,580.67Z"/><path d="M546.18,583.08h-40.45c-2.67,0-4.84-2.16-4.84-4.83v-23.21c0-2.67,2.17-4.84,4.84-4.84h40.45c2.67,0,4.83,2.17,4.83,4.84v23.21C551.01,580.92,548.85,583.08,546.18,583.08H546.18ZM510.56,573.42h30.79v-13.55h-30.79S510.56,573.42,510.56,573.42Z"/><path d="M605.36,583.08h-40.45c-2.67,0-4.83-2.16-4.83-4.83v-23.21c0-2.67,2.16-4.84,4.83-4.84h40.45c2.67,0,4.84,2.17,4.84,4.84v23.21C610.2,580.92,608.03,583.08,605.36,583.08H605.36ZM569.75,573.42h30.78v-13.55h-30.78S569.75,573.42,569.75,573.42Z"/><path d="M546.18,628.18h-40.45c-2.67,0-4.84-2.17-4.84-4.84v-23.21c0-2.67,2.17-4.83,4.84-4.83h40.45c2.67,0,4.83,2.16,4.83,4.83v23.21C551.01,626.01,548.85,628.18,546.18,628.18H546.18ZM510.56,618.51h30.79v-13.54h-30.79V618.51Z"/><path d="M605.36,628.18h-40.45c-2.67,0-4.83-2.17-4.83-4.84v-23.21c0-2.67,2.16-4.83,4.83-4.83h40.45c2.67,0,4.84,2.16,4.84,4.83v23.21C610.2,626.01,608.03,628.18,605.36,628.18H605.36ZM569.75,618.51h30.78v-13.54h-30.78V618.51Z"/></g><g fill="currentColor"><path d="M859.31,442.82v108.35h135.71v-108.35h17.51v245.88h-17.51v-122.94h-135.71v122.94h-17.51v-245.88H859.31Z"/><path d="M1114.31,692.72c-45.24,0-80.26-35.39-80.26-90.11,0-59.83,39.4-93.03,82.81-93.03,48.52,0,81.35,36.48,81.35,90.11,0,64.94-44.87,93.03-83.54,93.03H1114.31ZM1115.4,678.13c36.48,0,65.3-32.84,65.3-77.71,0-32.1-17.87-76.24-64.2-76.24s-64.94,39.76-64.94,77.34c0,43.77,27.73,76.61,63.48,76.61H1115.4Z"/><path d="M1218.65,555.55c0-16.05-.37-28.09-1.46-41.95h16.41l1.1,30.64h.73c11.31-20.06,28.09-34.66,56.91-34.66,24.07,0,42.68,16.06,50.34,37.94h.73c4.74-10.21,11.31-18.24,17.88-23.71,11.3-9.12,22.98-14.23,41.58-14.23,17.15,0,57.28,9.49,57.28,75.88v103.24h-17.51v-101.78c0-39.4-15.32-62.74-45.6-62.74-21.89,0-39.04,16.41-45.97,34.65-1.46,5.11-2.92,10.95-2.92,17.51v112.36h-17.51v-109.8c0-31.38-14.96-54.72-43.41-54.72-23.35,0-41.95,18.97-48.52,39.4-1.46,5.1-2.55,10.94-2.55,17.14v107.98h-17.51V555.55Z"/><path d="M1496.99,599.33c0,55.81,30.65,78.07,66.76,78.07,25.54,0,38.67-5.11,48.52-9.86l4.38,13.5c-6.57,3.65-24.44,11.31-55.09,11.31-50.34,0-81.71-36.48-81.71-87.92,0-58.37,33.56-94.85,78.8-94.85,57.27,0,68.21,54,68.21,79.17,0,4.74,0,7.29-.73,10.58H1496.99ZM1608.62,585.46c.37-24.44-9.85-61.28-52.16-61.28-38.67,0-55.09,34.29-58.37,61.28H1608.62Z"/><path d="M1837.87,681.41c-10.58,5.11-33.93,10.94-63.84,10.94-78.07,0-125.5-48.88-125.5-123.67,0-80.98,56.55-129.5,131.7-129.5,29.55,0,50.34,5.83,59.46,10.58l-9.48,35.75c-11.68-5.11-28.09-9.49-48.16-9.49-49.98,0-86.09,31.37-86.09,90.47,0,54,31.37,88.29,85.73,88.29,17.87,0,36.84-3.65,48.88-8.76L1837.87,681.41Z"/><path d="M1938.56,692.72c-49.98,0-89.02-34.3-89.02-91.57s38.31-94.12,91.93-94.12,88.29,37.21,88.29,91.2c0,65.3-45.97,94.49-90.84,94.49H1938.56ZM1940.02,660.25c25.53,0,43.41-24.81,43.41-60.92,0-27.73-12.41-59.83-43.05-59.83s-44.51,31.01-44.51,60.56c0,34.29,17.15,60.19,43.78,60.19H1940.02Z"/><path d="M2191.33,683.23c-9.48,4.38-28.09,9.12-50.34,9.12-55.45,0-91.57-35.75-91.57-90.83s36.48-94.49,98.87-94.49c16.41,0,33.19,3.65,43.41,8.03l-8.03,33.92c-7.29-3.64-17.87-6.93-33.93-6.93-34.29,0-54.72,25.17-54.35,57.64,0,36.48,23.71,57.28,54.35,57.28,15.33,0,26.64-3.29,35.39-6.94L2191.33,683.23Z"/><path d="M2260.39,589.11h.73c4.38-6.93,9.49-14.59,13.86-20.79l43.42-57.28h53.99l-66.03,72.6,75.15,105.06h-55.09l-51.07-78.43-14.96,17.88v60.55h-44.87v-259.37h44.87V589.11Z"/><path d="M2398.54,570.14c0-23.35-.73-42.32-1.46-59.1h39.4l2.19,27.36h.73c13.13-20.06,33.93-31.37,60.92-31.37,40.86,0,74.79,35.02,74.79,90.47,0,64.21-40.5,95.22-80.99,95.22-22.25,0-40.86-9.49-49.98-23.72h-.73v91.94h-44.87V570.14ZM2443.41,614.28c0,4.38.37,8.39,1.1,12.41,4.74,18.24,20.43,31.37,39.76,31.37,28.46,0,45.24-23.71,45.24-58.73,0-31.38-15.32-56.91-44.14-56.91-18.61,0-35.76,13.49-40.5,33.19-.73,3.65-1.46,7.66-1.46,11.31V614.28Z"/><path d="M2626.73,485.51c-14.96,0-24.81-10.95-24.81-24.08,0-13.86,10.22-24.44,25.17-24.44s24.81,10.58,25.18,24.44c0,13.13-9.85,24.08-25.18,24.08H2626.73ZM2604.48,688.7v-177.66h44.87v177.66H2604.48Z"/><path d="M2740.22,465.44v45.6h42.68v33.57h-42.68v78.06c0,21.89,5.84,32.84,22.98,32.84,8.03,0,12.41-.37,17.51-1.83l.73,33.93c-6.56,2.55-18.6,4.74-32.46,4.74-16.79,0-30.28-5.47-38.67-14.59-9.85-10.22-14.23-26.63-14.23-49.98v-83.17h-25.17v-33.57h25.17v-33.19L2740.22,465.44Z"/></g></svg>`;
 const LOG = "[home-cockpit]";
 
@@ -762,6 +766,12 @@ class HomeCockpitDashboardStrategy extends HTMLElement {
       }
     }
 
+    // Knopf „Gestalten“ auf den festen Seiten (nicht auf verknüpften, die werden anderswo gepflegt)
+    if (hass.user && hass.user.is_admin && config.editor !== false && config.design_button !== false) {
+      const own = new Set([...asList(config.views_before), ...asList(config.views_after)].filter((v) => v && !v.link).map((v) => v.path));
+      views.forEach((v, i) => { if (v && !v.strategy && v.path && own.has(v.path)) views[i] = appendCard(v, { type: "custom:home-cockpit-design-button", path: v.path, base: absPath(config, "") }); });
+    }
+
     // 7. Editor – nur für Admins (das Dashboard wird je Benutzer erzeugt)
     if (hass.user && hass.user.is_admin && config.editor !== false) {
       views.push({ title: "HomeCockpit", path: "homecockpit", icon: "mdi:cog-outline", type: "panel",
@@ -1151,7 +1161,23 @@ class HomeCockpitEditor extends HTMLElement {
     const first = !this._hass;
     this._hass = h;
     if (first) this._init();
-    else (this._pvEls || []).forEach((el) => { try { el.hass = h; } catch (e) { /* Karte ohne hass */ } });
+    else {
+      (this._pvEls || []).forEach((el) => { try { el.hass = h; } catch (e) { /* Karte ohne hass */ } });
+      if (this._design && this._design.active) this._design.setHass(h);
+    }
+  }
+  connectedCallback() { if (this._norm) this._openFromHash(); }
+
+  /** „…/homecockpit#gestalten=<pfad>“ öffnet direkt den Gestalten-Modus dieser festen Seite. */
+  _openFromHash() {
+    if (!location.hash.startsWith(DESIGN_HASH)) return;
+    let p = location.hash.slice(DESIGN_HASH.length); try { p = decodeURIComponent(p); } catch (e) { /* Pfad so nehmen, wie er ist */ }
+    history.replaceState(history.state, "", location.pathname);
+    this._openDesign(p);
+  }
+  _openDesign(path) {
+    if (!this._design) this._design = new HomeCockpitDesign(this);
+    if (!this._design.start(path)) this._status("Noch keine feste Seite vorhanden – zuerst „Aus Bestand übernehmen“.");
   }
 
   /** URL-Pfad dieses Dashboards: /mein-dashboard/… → "mein-dashboard", /lovelace/… → null */
@@ -1162,7 +1188,7 @@ class HomeCockpitEditor extends HTMLElement {
 
   async _init() {
     this.attachShadow({ mode: "open" });
-    this.shadowRoot.innerHTML = `<style>${EDITOR_CSS}</style><div id="root"><div class="wrap"><div class="col">HomeCockpit-Editor lädt …</div></div></div>`;
+    this.shadowRoot.innerHTML = `<style>${EDITOR_CSS}${DESIGN_CSS}</style><div id="root"><div class="wrap"><div class="col">HomeCockpit-Editor lädt …</div></div></div>`;
     this._root = this.shadowRoot.getElementById("root");
     this._sel = { kind: "room", side: "left", i: 0 };
     this._pvEls = [];
@@ -1184,9 +1210,11 @@ class HomeCockpitEditor extends HTMLElement {
     this._cfg.pages = asList(this._cfg.pages);
     this._ctx = { hass: this._hass, labels: await loadLabels(this._hass) };
     this._dirty = false;
+    this._norm = clone(this._cfg); // Vergleichsstand für „ungespeichert“ im Gestalten-Modus
     this._shell();
     this._renderAll();
     this._checkVersion();
+    this._openFromHash();
   }
 
   /**
@@ -1223,6 +1251,7 @@ class HomeCockpitEditor extends HTMLElement {
         <h1>${LOGO}</h1><span class="small">Bauplan dieses Dashboards · v${VERSION}</span>
         <span class="sp"></span>
         <span class="status" id="status"></span>
+        <button class="b" data-act="design" title="Feste Seiten direkt auf der Seite bearbeiten">Gestalten</button>
         <button class="b" data-act="undo" ${hasBackup ? "" : "disabled"} title="Letzte gespeicherte Fassung zurückholen">Rückgängig</button>
         <button class="b pri" data-act="save" id="save" disabled>Speichern</button>
       </div>
@@ -1237,11 +1266,15 @@ class HomeCockpitEditor extends HTMLElement {
   }
 
   _setDirty() {
+    if (this._design && this._design.active) { this._design.fromEditor(); return; }
     this._dirty = true;
     const b = this._root.querySelector("#save"); if (b) b.disabled = false;
     this._status("Ungespeicherte Änderungen");
   }
-  _status(t) { const s = this._root.querySelector("#status"); if (s) s.textContent = t; }
+  _status(t) {
+    const s = this._root.querySelector("#status"); if (s) s.textContent = t;
+    if (this._design && this._design.active) this._design.toast(t);
+  }
 
   // ------------------------------------------------------------------ Auswahl
   _block() {
@@ -1452,6 +1485,7 @@ class HomeCockpitEditor extends HTMLElement {
       ${chk("shorten_names", "Bereichsnamen im Gerätenamen weglassen")}
       ${chk("floor_openings", "auf der Etage „Offen“ zeigen (nur solange etwas offen ist)")}
       ${chk("unassigned_view", "Seite „Nicht zugeordnet“ anhängen (ohne Reiter: Verweis unten auf der Startseite, nur für Admins)")}
+      ${chk("design_button", "Knopf „Gestalten“ auf festen Seiten zeigen (nur für Admins)")}
       ${chk("home_rhythm", "Home Rhythm nutzen: Raumknopf und Raumkarte von Home Rhythm, Verlauf vom Raumfühler (für Räume, die Home Rhythm kennt)")}
       <div><label for="c-paths" class="small">Eigene Pfade (eine Zeile je „Name = pfad“, damit alte Knöpfe weiter funktionieren)</label>
         <textarea id="c-paths" data-cfield="paths">${esc(pathsText)}</textarea></div>`;
@@ -1502,7 +1536,7 @@ class HomeCockpitEditor extends HTMLElement {
     });
     return `<div class="row" style="justify-content:space-between"><div><div class="small">Feste Seite · ${s.key === "views_before" ? "vorne" : "hinten"}</div>
         <div style="font-size:20px;font-weight:700">${esc(v.title || v.path)}</div></div>
-        <button class="b mini danger" data-act="hpageDel">Seite entfernen</button></div>
+        <div class="row"><button class="b mini pri" data-act="design">Auf der Seite gestalten</button><button class="b mini danger" data-act="hpageDel">Seite entfernen</button></div></div>
       <div class="hint">Jede Karte dieser Seite. <b>Ocker</b> = feste Karte (genau so, wie du sie gebaut hast), <b>blau</b> = automatischer Baustein. Eine feste Karte kannst du mit „Automatisch machen“ für alle passenden Geräte verwenden.</div>
       <div class="row"><label for="hp-t">Titel</label><input id="hp-t" data-hpfield="title" value="${esc(v.title || "")}"></div>
       <div class="row"><label for="hp-p">Pfad</label><input id="hp-p" data-hpfield="path" value="${esc(v.path || "")}"></div>
@@ -1632,6 +1666,15 @@ class HomeCockpitEditor extends HTMLElement {
     const g = { domain: id.split(".")[0] };
     if (e && e.device_class) g.device_class = e.device_class;
     return [g];
+  }
+
+  /** Feste Karte → Vorlage + Baustein mit geratener Regel */
+  _autoBlock(card) {
+    const t = this._cfg.templates;
+    let id = slug((card.type || "karte").replace("custom:", "") + "-" + this._cardLabel(card)) || "vorlage";
+    while (t[id]) id += "-2";
+    t[id] = makeTemplate(clone(card), `${(card.type || "").replace("custom:", "")} (${this._cardLabel(card)})`);
+    return { type: BLOCK_CARD, block: { name: this._cardLabel(card), card: "template", template: id, heading: false, any: this._guessRule(card) } };
   }
 
   _templatesForm() {
@@ -2211,13 +2254,10 @@ class HomeCockpitEditor extends HTMLElement {
       case "hsecAdd": { const v = this._hview(); v.sections.push({ type: "grid", cards: [] }); renderAll(); break; }
       case "hsecDel": { const v = this._hview(); v.sections.splice(+d.sec, 1); renderAll(); break; }
       case "hpageDel": { const s = this._sel; c[s.key].splice(s.v, 1); this._sel = { kind: "hand" }; renderAll(); break; }
+      case "design": { const v = this._hview(); this._openDesign(v && !v.link ? v.path : null); break; }
       case "hcardAuto": {
-        const s = this._sel, card = this._hcard();
-        let id = slug((card.type || "karte").replace("custom:", "") + "-" + this._cardLabel(card)) || "vorlage";
-        while (c.templates[id]) id += "-2";
-        c.templates[id] = makeTemplate(clone(card), `${(card.type || "").replace("custom:", "")} (${this._cardLabel(card)})`);
-        const block = { name: this._cardLabel(card), card: "template", template: id, heading: false, any: this._guessRule(card) };
-        this._containers(this._hview())[s.sec].cards[s.c] = { type: BLOCK_CARD, block };
+        const s = this._sel;
+        this._containers(this._hview())[s.sec].cards[s.c] = this._autoBlock(this._hcard());
         renderAll(); this._status("Automatisch gemacht – Regel prüfen, dann speichern"); break;
       }
       case "textEdit": { const box = this._root.querySelector("#cardedit"); this._edToken = (this._edToken || 0) + 1; this._textEditor(box, this._hcard()); break; }
@@ -2369,10 +2409,12 @@ class HomeCockpitEditor extends HTMLElement {
       await this._hass.callWS({ type: "lovelace/config/save", url_path: this._urlPath, config: { strategy: this._cfg } });
       this._orig = clone(this._cfg); this._dirty = false;
       this._status("Gespeichert ✓ – Dashboard wird neu aufgebaut …");
-      setTimeout(() => location.reload(), 900);
+      const to = this._saveTo; this._saveTo = null;
+      setTimeout(() => (to ? location.replace(to) : location.reload()), 900);
     } catch (err) {
-      btn.disabled = false;
+      btn.disabled = false; this._saveTo = null;
       this._status("Fehler beim Speichern: " + (err && err.message ? err.message : err));
+      if (this._design && this._design.active) this._design._bar();
     }
   }
 
@@ -2390,6 +2432,648 @@ class HomeCockpitEditor extends HTMLElement {
 }
 
 // ---------------------------------------------------------------------------
+// Gestalten: feste Seiten direkt auf der Seite bearbeiten (seit 0.4.0)
+// ---------------------------------------------------------------------------
+//
+// Zeigt die echten Karten (hui-card von Home Assistant) im echten Raster und legt nur Bediengriffe darüber.
+// Arbeitet auf demselben Bauplan (`_cfg`) wie der Editor-Tab; gespeichert wird über dessen `_save()`.
+// Karten werden über Pfade angesprochen: „0/3“ = Abschnitt 0, Karte 3; „0/3/1“ = Karte 1 in der Gruppe 0/3.
+
+const DESIGN_HASH = "#gestalten=";
+const GROUP_TYPES = { "vertical-stack": "untereinander", "horizontal-stack": "nebeneinander", grid: "Raster" };
+const TILE_COLORS = [["", "nach Zustand"], ["primary", "Hauptfarbe"], ["red", "Rot"], ["pink", "Rosa"], ["purple", "Lila"], ["indigo", "Indigo"],
+  ["blue", "Blau"], ["cyan", "Cyan"], ["teal", "Türkis"], ["green", "Grün"], ["amber", "Gelb"], ["orange", "Orange"], ["deep-orange", "Dunkelorange"], ["brown", "Braun"], ["grey", "Grau"]];
+const NEW_CARDS = [["tile", "Kachel", "zeigt ein Gerät oder einen Wert", "mdi:card-outline"], ["toggle", "Schalter", "Kachel mit großer Taste", "mdi:toggle-switch-outline"],
+  ["button", "Knopf", "öffnet eine Seite oder schaltet", "mdi:gesture-tap-button"], ["gauge", "Anzeige", "Halbkreis für einen Messwert", "mdi:gauge"],
+  ["sensor", "Verlauf", "Messwert mit Linie", "mdi:chart-line"], ["heading", "Überschrift", "", "mdi:format-title"], ["clock", "Uhr", "", "mdi:clock-outline"],
+  ["group", "Gruppe", "mehrere Karten zusammen", "mdi:select-group"], ["block", "Automatischer Baustein", "alle Geräte, die zu einer Regel passen", "mdi:auto-fix"]];
+const CORE_CARDS = ["area", "calendar", "entities", "glance", "history-graph", "humidifier", "iframe", "light", "logbook", "map", "markdown",
+  "media-control", "picture", "picture-elements", "picture-entity", "picture-glance", "plant-status", "statistic", "statistics-graph", "thermostat", "todo-list", "weather-forecast"];
+
+const CARD_NAMES = { tile: "Kachel", button: "Knopf", gauge: "Anzeige", sensor: "Verlauf", heading: "Überschrift", clock: "Uhr", entities: "Liste", glance: "Übersicht", markdown: "Text", thermostat: "Thermostat",
+  "weather-forecast": "Wetter", "history-graph": "Verlauf", "statistics-graph": "Statistik", "picture-entity": "Bild", "picture-glance": "Bild", "picture-elements": "Bild", picture: "Bild", map: "Karte", calendar: "Kalender",
+  "todo-list": "Aufgabenliste", light: "Licht", area: "Bereich", iframe: "Webseite", conditional: "Bedingte Karte", "media-control": "Medien", logbook: "Protokoll", humidifier: "Luftbefeuchter", statistic: "Statistikwert",
+  "custom:bubble-card": "Bubble Card", "custom:button-card": "button-card", "custom:home-rhythm-card": "HomeRhythm", "custom:homelines-card": "HomeLines", "custom:homelines-mini-card": "HomeLines Mini" };
+const cardName = (t) => CARD_NAMES[t] || String(t || "Karte").replace("custom:", "");
+
+const DESIGN_CSS = `
+#root.design > .bar,#root.design > .wrap{display:none}
+#dz{display:none} #root.design > #dz{display:block}
+#dz{--top:calc(var(--header-height,56px) + var(--safe-area-inset-top,0px));container:dz/inline-size;min-height:80vh;font-size:15px}
+#dz button{font:inherit;color:inherit;cursor:pointer} #dz ha-icon{--mdc-icon-size:22px;display:inline-flex}
+#dz :focus-visible{outline:3px solid var(--primary-color);outline-offset:2px}
+.dbar{position:sticky;top:var(--top);z-index:6;display:flex;align-items:center;gap:2px;padding:6px 10px;background:#0277bd;color:#fff}
+.dbar b{flex:1;font-size:18px;font-weight:500;padding-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dbar button{border:0;background:none;min-width:44px;height:44px;border-radius:22px;padding:0 9px;display:inline-flex;align-items:center;justify-content:center}
+.dbar button:hover{background:#fff2} .dbar button:disabled{opacity:.35;cursor:default}
+#dz .dbar .save{background:#fff;color:#01579b;font-weight:600;padding:0 16px;margin-left:4px}
+.dtabs{display:flex;gap:2px;overflow-x:auto;padding:0 10px;background:var(--hc-card);border-bottom:1px solid var(--hc-line)}
+.dtabs button{border:0;background:none;padding:12px;border-bottom:3px solid transparent;white-space:nowrap;color:var(--hc-sub)!important}
+.dtabs button[aria-pressed=true]{border-color:var(--primary-color);color:var(--hc-text)!important;font-weight:600}
+.dstrip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 16px;background:color-mix(in srgb,var(--primary-color) 14%,var(--hc-card));font-size:14px}
+.dstrip span{flex:1 1 220px}
+#dz .db{border:1px solid var(--hc-line);background:var(--hc-card);border-radius:10px;min-height:44px;padding:6px 14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:14px}
+#dz .db.pri{background:#0288d1;color:#fff;border-color:transparent;font-weight:600} #dz .db:disabled{opacity:.45}
+.dstage{background-image:radial-gradient(color-mix(in srgb,var(--hc-sub) 38%,transparent) 1px,transparent 1px);background-size:16px 16px;padding:24px 20px 40px;min-width:0}
+.dcont{display:grid;gap:24px 32px;margin:0 auto;align-items:start}
+.dsec{min-width:0;border-radius:14px;outline:1px dashed color-mix(in srgb,var(--hc-sub) 55%,transparent);outline-offset:8px}
+.dsec.sel{outline:2px solid var(--primary-color)}
+#dz .dsh{display:flex;align-items:center;gap:8px;width:100%;border:0;background:var(--hc-soft);border-radius:9px;min-height:36px;padding:4px 10px;margin-bottom:8px;font-size:14px;color:var(--hc-sub);text-align:left}
+.dsh span{flex:1}
+.dgrid{display:grid;grid-template-columns:repeat(calc(12*var(--span,1)),minmax(0,1fr));gap:8px;grid-auto-rows:min-content}
+.cell{position:relative;min-width:0;border-radius:var(--ha-card-border-radius,12px);grid-column:span min(var(--c,12),calc(12*var(--span,1)));grid-row:span var(--r,1);scroll-margin:calc(var(--top) + 70px) 0 48vh}
+.cell.full{grid-column:1/-1} .cell.fit{height:calc(var(--r)*64px - 8px)} .cell>hui-card{display:block} .cell.fit>hui-card{height:100%}
+.cell:not(.fit){min-height:24px}
+.shd{position:absolute;inset:0;z-index:2;border-radius:inherit;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cell:hover>.shd{box-shadow:0 0 0 1px var(--primary-color)}
+.cell.sel>.shd{box-shadow:0 0 0 3px var(--primary-color)} .cell.drag{opacity:.35}
+.cell.isgrp>.shd{box-shadow:0 0 0 1px color-mix(in srgb,var(--hc-sub) 70%,transparent)} .cell.isgrp.sel>.shd{box-shadow:0 0 0 3px var(--primary-color)}
+.cell.open{outline:3px dashed var(--primary-color);outline-offset:4px;border-radius:12px} .cell.open>.shd{display:none} .cell.open>.grip{display:none}
+#dz .gtag{position:absolute;left:10px;top:-16px;z-index:5;border:0;border-radius:9px;background:var(--primary-color);color:#fff;font-size:12px;line-height:1;padding:5px 9px}
+.gin{display:flex;flex-direction:column;gap:8px} .gin.h{flex-direction:row} .gin.h>.cell{flex:1 1 0} .gin.g{display:grid;grid-template-columns:repeat(var(--gc,3),minmax(0,1fr))} .gin>.cell{grid-column:auto;grid-row:auto}
+.grip{position:absolute;right:0;top:0;width:36px;height:36px;z-index:3;display:grid;place-items:center;touch-action:none;cursor:grab;color:var(--hc-sub)}
+.grip::before{content:"";width:24px;height:24px;border-radius:7px;background:var(--hc-card);opacity:.88;position:absolute;box-shadow:0 0 0 1px var(--hc-line)}
+.grip::after{content:"";position:relative;width:10px;height:14px;background:radial-gradient(currentColor 1.3px,transparent 1.5px) 0 0/5px 5px}
+.rs{position:absolute;right:-14px;bottom:-14px;width:44px;height:44px;z-index:4;display:none;place-items:center;touch-action:none;cursor:nwse-resize}
+.cell.sel>.rs{display:grid} .rs::after{content:"";width:16px;height:16px;border-radius:50%;background:var(--primary-color);border:3px solid var(--hc-card);box-shadow:0 1px 4px #0007}
+.szl{position:absolute;left:8px;bottom:6px;z-index:4;background:var(--primary-color);color:#fff;border-radius:7px;padding:1px 8px;font-size:13px}
+.tag{position:absolute;left:8px;top:-9px;z-index:3;font-size:12px;line-height:1;padding:3px 7px;border-radius:9px;background:var(--primary-color);color:#fff;pointer-events:none}
+.tag.c{background:#546e7a}
+.ph{border:1px dashed var(--hc-sub);border-radius:12px;padding:10px 40px 10px 12px;background:var(--hc-card)}
+#dz .dadd{grid-column:span min(6,calc(12*var(--span,1)));min-height:56px;border:2px dashed var(--hc-line);background:color-mix(in srgb,var(--hc-card) 70%,transparent);border-radius:12px;color:var(--hc-sub);display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px}
+.ghost{position:fixed;z-index:50;pointer-events:none;border-radius:12px;background:#0288d1;color:#fff;opacity:.92;display:grid;place-items:center;box-shadow:0 10px 28px #0007;font-weight:600;padding:6px;text-align:center;overflow:hidden}
+.mark{position:fixed;z-index:49;border-radius:2px;background:var(--primary-color);pointer-events:none}
+.dtoast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:#263238;color:#fff;border-radius:10px;padding:10px 16px;max-width:min(92vw,520px)}
+.dp{--hc-card:#1f2b33;--hc-text:#e8eef2;--hc-sub:#b3c0c8;--hc-line:#40505b;--hc-soft:#2c3a44;--hc-acc:#4fc3f7;--pg:#16212a;
+  --card-background-color:#1f2b33;--ha-card-background:#1f2b33;--primary-background-color:#16212a;--secondary-background-color:#2c3a44;--primary-text-color:#e8eef2;--secondary-text-color:#b3c0c8;
+  --divider-color:#40505b;--outline-color:#40505b;--primary-color:#4fc3f7;--text-primary-color:#06222e;--disabled-text-color:#7b8b95;--icon-primary-color:#e8eef2;
+  --mdc-theme-surface:#1f2b33;--mdc-theme-primary:#4fc3f7;--mdc-theme-on-surface:#e8eef2;--mdc-theme-text-primary-on-background:#e8eef2;--mdc-theme-text-secondary-on-background:#b3c0c8;
+  --input-fill-color:#2c3a44;--input-ink-color:#e8eef2;--input-label-ink-color:#b3c0c8;--input-idle-line-color:#7b8b95;--input-dropdown-icon-color:#b3c0c8;--mdc-select-fill-color:#2c3a44;--mdc-text-field-fill-color:#2c3a44;
+  --ha-color-form-background:#2c3a44;--ha-color-form-background-hover:#364753;--ha-color-text-primary:#e8eef2;--ha-color-text-secondary:#b3c0c8;--ha-color-surface-default:#1f2b33;
+  color-scheme:dark;background:var(--hc-card);color:var(--hc-text);position:sticky;bottom:0;z-index:7;max-height:46vh;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:14px;align-content:start;box-shadow:0 -6px 20px #0004}
+@container dz (min-width:900px){.dbody.has{display:grid;grid-template-columns:minmax(0,1fr) 350px}.dbody.has .dp{position:sticky;top:calc(var(--top) + 56px);bottom:auto;height:calc(100vh - var(--top) - 56px);max-height:none;box-shadow:none}.cell{scroll-margin:calc(var(--top) + 70px) 0 20px}}
+@container dz (max-width:560px){.dbar{padding:6px 4px}.dbar button{min-width:40px;padding:0 6px}.dstage{padding:20px 16px 32px}}
+#dz.dkm .dp{--hc-card:#2a3944;--card-background-color:#2a3944;--ha-card-background:#2a3944;--pg:#1d2932;--hc-soft:#384955;--hc-line:#4d606d;border-top:2px solid #4fc3f7}
+@container dz (min-width:900px){#dz.dkm .dbody.has .dp{border-top:0;border-left:2px solid #4fc3f7}}
+.dp header{display:flex;align-items:center;gap:8px} .dp header div{flex:1;min-width:0} .dp header b{font-size:17px;line-height:1.25;display:block;overflow-wrap:anywhere} .dp header small{color:var(--hc-sub);font-size:13px}
+#dz .dp header button{border:0;background:none;width:44px;height:44px;display:grid;place-items:center;margin:-6px -8px -6px 0;flex:none}
+.dp .l{display:block;font-weight:600;font-size:14px;margin-bottom:5px} .dp .nt{color:var(--hc-sub);font-size:14px;line-height:1.4}
+.dp input:not([type=checkbox]),.dp select,.dp textarea{background:var(--pg);font-size:16px;min-height:44px}
+.dp textarea{font-size:13px;min-height:200px}
+.sg{display:flex;background:var(--hc-soft);border-radius:10px;padding:3px;gap:2px} #dz .sg button{flex:1;border:0;background:none;border-radius:8px;min-height:40px;padding:3px 6px;font-size:14px;line-height:1.15}
+#dz .sg button[aria-pressed=true]{background:#4d6272;font-weight:600}
+.cw{display:flex;flex-wrap:wrap;gap:6px} #dz .cw button{width:44px;height:44px;border-radius:50%;border:2px solid transparent;background:none;padding:4px} .cw i{display:block;width:100%;height:100%;border-radius:50%}
+#dz .cw button[aria-pressed=true]{border-color:#fff}
+#dz .tg{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;border:0;background:none;padding:0;text-align:left}
+.tg i{width:44px;height:26px;border-radius:13px;background:#5f717d;position:relative;flex:none} .tg i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+.tg[aria-checked=true] i{background:#0288d1} .tg[aria-checked=true] i::after{left:21px}
+.rw{display:flex;flex-wrap:wrap;gap:8px} #dz .rw .db{flex:1 1 auto}
+.pk{display:grid;gap:6px} #dz .pk button{display:flex;align-items:center;gap:12px;min-height:48px;border:1px solid var(--hc-line);background:var(--pg);border-radius:10px;padding:6px 12px;text-align:left;min-width:0}
+.pk span{min-width:0;overflow-wrap:anywhere} .pk small{display:block;color:var(--hc-sub);font-size:13px;line-height:1.25}
+.dp details{border-top:1px solid var(--hc-line)} .dp summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600;list-style:none} .dp summary::-webkit-details-marker{display:none}
+.dp summary::after{content:"";margin-left:auto;width:8px;height:8px;border:solid var(--hc-sub);border-width:0 2px 2px 0;transform:rotate(45deg)} .dp details[open]>summary::after{transform:rotate(-135deg)}
+.dp #main{display:flex;flex-direction:column;gap:14px;border:0;padding:0;background:none} .dp #prev{display:block;border:0;padding:0;background:none;max-width:none} .dp #prev .pv,.dp #prev>.lbl{display:none}
+.dp .hideNav [data-act=hpageBack],.dp .hideNav [data-act=hcardMove],.dp .hideNav [data-act=hcardDel]{display:none}
+`;
+
+class HomeCockpitDesign {
+  constructor(ed) {
+    this.ed = ed; this.hist = []; this.fut = []; this.last = JSON.stringify(ed._cfg);
+    this.sel = null; this.open = ""; this.sub = null; this.pool = new Map(); this.live = new Set(); this.q = "";
+    this.dz = document.createElement("div"); this.dz.id = "dz";
+    this.dz.innerHTML = `<div class="dbar"></div><div class="dtabs"></div><div class="dstrip"></div><div class="dbody"><div class="dstage"></div><div class="dps" style="display:contents"></div></div><div class="dts" role="status"></div>`;
+    ed._root.appendChild(this.dz);
+    // Die Editor-Ansicht ist vom Typ „panel“: HA schaltet dort Rahmen und Rundung der Karten ab.
+    // Auf der Bühne gelten wieder die Werte des Designs (oder der HA-Standard).
+    const root = getComputedStyle(document.documentElement);
+    ["border-width", "border-radius", "box-shadow", "border-color", "background"].forEach((k) => this._$(".dstage").style.setProperty(`--ha-card-${k}`, root.getPropertyValue(`--ha-card-${k}`).trim() || "initial"));
+    this.dz.addEventListener("click", (e) => this._click(e));
+    this.dz.addEventListener("input", (e) => this._input(e));
+    this.dz.addEventListener("change", (e) => this._change(e));
+    this.dz.addEventListener("focusin", () => { this.tag = null; });
+    this.dz.addEventListener("pointerdown", (e) => this._down(e));
+    this.dz.addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("shd")) { e.preventDefault(); this._select(e.target.parentElement.dataset.p); }
+      if (e.key === "Escape" && this.sel) { this._close(); }
+    });
+    this._ro = new ResizeObserver(() => { const n = this._cols(); if (n !== this.nCols) this._stage(); });
+    this._ro.observe(this._$(".dstage"));
+  }
+
+  _$(s) { return this.dz.querySelector(s); }
+  get cfg() { return this.ed._cfg; }
+  get pages() { return ["views_before", "views_after"].flatMap((key) => asList(this.cfg[key]).map((view, v) => ({ key, v, view }))); }
+  get page() { return this.pages.find((p) => p.view.path === this.path) || this.pages[0]; }
+  get view() { return this.page.view; }
+  get conts() { return this.ed._containers(this.view); }
+
+  start(path) {
+    this.path = path; if (!this.pages.length) return false;
+    this.path = this.page.view.path; this.sel = null; this.open = ""; this.sub = null;
+    this.ed._root.classList.add("design"); this.active = true;
+    this.last = JSON.stringify(this.cfg); this.render(); return true;
+  }
+  stop() { this.active = false; this._freeMain(); this.ed._root.classList.remove("design"); this.ed._renderAll(); }
+
+  // ---- Zugriff über Pfade
+  list(p) { const [s, ...r] = String(p).split("/").map(Number); let l = this.conts[s]; if (!l) return null; l.cards = asList(l.cards); l = l.cards;
+    for (const i of r) { if (!l[i]) return null; l[i].cards = asList(l[i].cards); l = l[i].cards; } return l; }
+  split(p) { const i = p.lastIndexOf("/"); return [p.slice(0, i), +p.slice(i + 1)]; }
+  get(p) { if (!p || !p.includes("/")) return null; const [l, i] = this.split(p); const a = this.list(l); return a ? a[i] : null; }
+  find(card) { const walk = (l, pre) => { for (let i = 0; i < l.length; i++) { if (l[i] === card) return pre + "/" + i; if (this.isGroup(l[i])) { const x = walk(asList(l[i].cards), pre + "/" + i); if (x) return x; } } return null; };
+    for (let s = 0; s < this.conts.length; s++) { const x = walk(asList(this.conts[s].cards), String(s)); if (x) return x; } return null; }
+  isGroup(c) { return !!(c && GROUP_TYPES[c.type] && Array.isArray(c.cards) && !isPopupCard(c)); }
+  inGrid(p) { return Array.isArray(this.view.sections) && p.split("/").length === 2; }
+  label(c) { if (this.isGroup(c)) return c.title || "Gruppe"; const l = this.ed._cardLabel(c); return c && l === String(c.type).replace("custom:", "") ? cardName(c.type) : l; }
+
+  // ---- Verlauf: gemerkt wird der Stand VOR der Änderung; Tippen im selben Feld zählt als ein Schritt
+  commit(tag) {
+    const now = JSON.stringify(this.cfg); if (now === this.last) return false;
+    if (!tag || tag !== this.tag) { this.hist.push(this.last); if (this.hist.length > 80) this.hist.shift(); }
+    this.tag = tag || null; this.fut = []; this.last = now; this._dirty(); return true;
+  }
+  _dirty() { this.ed._dirty = this.last !== JSON.stringify(this.ed._norm); this._bar(); }
+  _step(from, to) { if (!from.length) return; to.push(this.last); this.last = from.pop(); this.ed._cfg = JSON.parse(this.last); this.tag = null;
+    if (this.sel && this.sel.p && !this.get(this.sel.p)) this.sel = null; if (this.sel && this.sel.s !== undefined && !this.conts[this.sel.s]) this.sel = null;
+    if (this.open && !this.isGroup(this.get(this.open))) this.open = ""; this.sub = null; this._dirty(); this.render(); }
+  changed(tag, panel = true) { if (this.commit(tag)) { this._stage(); if (panel) this._panel(); } }
+  /** Änderung aus einem eingesetzten Formular des Editor-Tabs (Regel, verknüpfte Seite) */
+  fromEditor() {
+    const act = this.ed.shadowRoot.activeElement, link = this.sel && this.sel.page, had = link && !!this.dz.querySelector("[data-main=hpage]");
+    if (!this.commit(act && act.id ? "ed:" + act.id : null)) return;
+    clearTimeout(this._et); this._et = setTimeout(() => {
+      if (!this.active) return;
+      if (had && (!this.pages.some((p) => p.view.path === this.path) || !this.view.link)) { this.path = this.page.view.path; this.sel = null; this.render(); return; }
+      this._tabs(); this._stage();
+    }, 300);
+  }
+  toast(t) { const b = this._$(".dts"); b.innerHTML = `<div class="dtoast">${esc(t)}</div>`; clearTimeout(this._tt); this._tt = setTimeout(() => { b.innerHTML = ""; }, 4200); }
+
+  // ---- Zeichnen
+  render() { this.dz.classList.toggle("dkm", !!(this.ed._hass.themes && this.ed._hass.themes.darkMode)); this._bar(); this._tabs(); this._stage(); this._panel(); }
+  _bar() {
+    this._$(".dbar").innerHTML = `<button data-d="quit" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button><b>Gestalten</b>
+      <button data-d="undo" aria-label="Rückgängig" ${this.hist.length ? "" : "disabled"}><ha-icon icon="mdi:undo"></ha-icon></button>
+      <button data-d="redo" aria-label="Wiederholen" ${this.fut.length ? "" : "disabled"}><ha-icon icon="mdi:redo"></ha-icon></button>
+      <button data-d="classic" aria-label="Alle Einstellungen"><ha-icon icon="mdi:cog"></ha-icon></button>
+      <button class="save" data-d="save">${this.ed._dirty ? "Speichern" : "Fertig"}</button>`;
+  }
+  _tabs() {
+    this._$(".dtabs").innerHTML = this.pages.map((p) => `<button data-d="tab" data-path="${esc(p.view.path)}" aria-pressed="${p.view === this.view}">${esc(p.view.title || p.view.path)}</button>`).join("")
+      + `<button data-d="newpage" aria-label="Neue feste Seite"><ha-icon icon="mdi:plus"></ha-icon></button>`;
+    const v = this.view, sec = Array.isArray(v.sections);
+    this._$(".dstrip").innerHTML = this.ask ? `<span><b>Änderungen verwerfen?</b> Sie sind noch nicht gespeichert.</span><button class="db" data-d="quit2">Verwerfen</button><button class="db pri" data-d="stay">Weiter gestalten</button>`
+      : `<span>${v.link ? "<b>Verknüpfte Seite.</b> Sie kommt live aus einem anderen Dashboard und wird dort bearbeitet." : sec ? "<b>Feste Seite.</b> Karte antippen zum Ändern, am Griff ziehen zum Verschieben."
+        : "<b>Seite ohne Raster.</b> Reihenfolge und Inhalt lassen sich ändern, die Größe erst nach dem Umwandeln."}</span>${!v.link && !sec ? `<button class="db" data-d="tosec">In Raster umwandeln</button>` : ""}<button class="db" data-d="page">Seite einstellen</button>`;
+  }
+  _cols() {
+    const v = this.view, w = this._$(".dstage").clientWidth - 40, mc = +v.max_columns || (Array.isArray(v.sections) ? 4 : 3);
+    const total = Array.isArray(v.sections) ? v.sections.reduce((n, s) => n + (+s.column_span || 1), 0) : v.type === "panel" ? 1 : asList(v.cards).length;
+    return Math.max(1, Math.min(mc, Math.floor((w + 32) / 292), total || 1));
+  }
+  /** Karten-Element wiederverwenden, solange die Konfiguration gleich ist – sonst flackert alles bei jeder Änderung */
+  _el(conf) {
+    const { grid_options, layout_options, ...rest } = conf, key = JSON.stringify(rest), have = this._old.get(key);
+    let el = have && have.shift();
+    if (el) { if (JSON.stringify(el.config) !== JSON.stringify(conf)) el.config = clone(conf); }
+    else {
+      el = document.createElement("hui-card"); el.hass = this.ed._hass; el.preview = true; el.config = clone(conf);
+      el.addEventListener("card-updated", (e) => { e.stopPropagation(); this._sizeSoon(); });
+      try { if (el.load) el.load(); } catch (e) { console.warn(LOG, "Karte nicht ladbar", conf.type, e); }
+    }
+    if (!this.pool.has(key)) this.pool.set(key, []); this.pool.get(key).push(el); this.live.add(el); return el;
+  }
+  setHass(h) { this.live.forEach((el) => { el.hass = h; }); }
+  opts(card, el) {
+    let o = {}; try { o = (el && el.getGridOptions && el.getGridOptions()) || {}; } catch (e) { o = {}; }
+    if (card.type === BLOCK_CARD) o = { columns: 12, rows: "auto" };
+    o = { columns: 12, rows: "auto", ...o, ...(card.grid_options || {}) };
+    if (typeof o.rows === "number") o.rows = Math.min(Math.max(o.rows, o.min_rows || 1), o.max_rows || 99);
+    if (typeof o.columns === "number") o.columns = Math.min(Math.max(o.columns, o.min_columns || 1), o.max_columns || 99);
+    return o;
+  }
+  _size(cell) {
+    const c = this.get(cell.dataset.p) || cell._conf; if (!c || cell.dataset.g !== "1") return;
+    const o = this.opts(c, cell.querySelector(":scope>hui-card"));
+    cell.classList.toggle("full", o.columns === "full"); cell.classList.toggle("fit", typeof o.rows === "number");
+    cell.style.setProperty("--c", o.columns === "full" ? 12 : o.columns); cell.style.setProperty("--r", typeof o.rows === "number" ? o.rows : 1);
+  }
+  _sizes() { this.dz.querySelectorAll(".cell[data-g='1']").forEach((c) => this._size(c)); }
+  _sizeSoon() { clearTimeout(this._st); this._st = setTimeout(() => this._sizes(), 60); }
+
+  _cell(c, p) {
+    const d = document.createElement("div"); d.className = "cell"; d.dataset.p = p; d.dataset.g = this.inGrid(p) ? "1" : "0";
+    const grp = this.isGroup(c), opened = grp && (this.open === p || this.open.startsWith(p + "/"));
+    if (opened) {
+      d.classList.add("open"); const g = document.createElement("div"); g.dataset.l = p;
+      g.className = "gin" + (c.type === "horizontal-stack" ? " h" : c.type === "grid" ? " g" : ""); if (c.type === "grid") g.style.setProperty("--gc", c.columns || 3);
+      c.cards.forEach((x, i) => g.appendChild(this._cell(x, p + "/" + i)));
+      if (!c.cards.length) g.innerHTML = `<div class="ph">Leere Gruppe – zieh Karten hier hinein.</div>`;
+      d.appendChild(g);
+    } else if (isPopupCard(c)) d.insertAdjacentHTML("beforeend", `<div class="ph"><b>Pop-up: ${esc(c.name || c.title || c.hash || (asList(c.cards).find(isPopupCard) || {}).name || "")}</b><div class="small">Öffnet sich im Dashboard, hier nur als Platzhalter</div></div>`);
+    else if (c.type === BLOCK_CARD) {
+      const g = document.createElement("div"); g.className = "dgrid"; d.appendChild(g); d.insertAdjacentHTML("beforeend", `<span class="tag">automatisch</span>`); this._fillBlock(g, c);
+    } else d.appendChild(this._el(c));
+    if (c.visibility) d.insertAdjacentHTML("beforeend", `<span class="tag c">nur bei Bedingung</span>`);
+    if (grp) d.classList.add("isgrp");
+    if (opened) d.insertAdjacentHTML("beforeend", `<button class="gtag" data-d="gsel" data-path="${p}">${esc(this.label(c))}</button>`);
+    d.insertAdjacentHTML("beforeend", `<div class="shd" tabindex="0" role="button" aria-label="${esc(this.label(c))}"></div><span class="grip" data-grip></span>${this.inGrid(p) ? `<span class="rs" data-rs></span>` : ""}`);
+    return d;
+  }
+  async _fillBlock(g, c) {
+    const key = JSON.stringify(c.block), stamp = this._stamp;
+    this._blk = this._blk || new Map();
+    if (!this._blk.has(key)) {
+      const ents = collectEntities(this.ed._hass).filter((e) => !excludedWhy(e, this.cfg));
+      this._blk.set(key, await sectionFromBlocks(assignBlocks(ents, [c.block], this.ed._ctx).result, null, this.cfg));
+    }
+    if (stamp !== this._stamp) return;
+    const cards = this._blk.get(key);
+    if (!cards.length) g.innerHTML = `<div class="ph" style="grid-column:1/-1">Keine Treffer – Regel anpassen.</div>`;
+    cards.forEach((x) => { const d = document.createElement("div"); d.className = "cell"; d.dataset.g = "1"; d._conf = x; d.appendChild(this._el(x)); g.appendChild(d); });
+    this._sizeSoon();
+  }
+  _stage() {
+    const st = this._$(".dstage"), v = this.view, n = (this.nCols = this._cols());
+    this._stamp = (this._stamp || 0) + 1; this._old = this.pool; this.pool = new Map(); this.live = new Set(); this._blkClean();
+    const box = document.createElement("div"); box.className = "dcont"; box.style.gridTemplateColumns = `repeat(${n},minmax(0,1fr))`; box.style.maxWidth = n * 500 + (n - 1) * 32 + "px";
+    if (v.link) box.innerHTML = `<div class="ph" style="grid-column:1/-1"><b>${esc(v.title || v.path)}</b><div class="small">Dashboard „${esc(v.link.dashboard || "Übersicht")}“, Seite „${esc(v.link.path)}“</div></div>`;
+    else if (Array.isArray(v.sections)) v.sections.forEach((s, si) => {
+      const span = Math.min(+s.column_span || 1, n), el = document.createElement("section");
+      el.className = "dsec"; el.dataset.s = si; el.style.gridColumn = `span ${span}`;
+      el.innerHTML = `<button class="dsh" data-d="sec" data-s="${si}"><span>Abschnitt ${si + 1}${s.title ? " · " + esc(s.title) : ""}</span><ha-icon icon="mdi:pencil" style="--mdc-icon-size:18px"></ha-icon></button><div class="dgrid" data-l="${si}" style="--span:${span}"></div>`;
+      const g = el.lastElementChild; asList(s.cards).forEach((c, i) => g.appendChild(this._cell(c, si + "/" + i)));
+      g.insertAdjacentHTML("beforeend", `<button class="dadd" data-d="add" data-l="${si}"><ha-icon icon="mdi:plus"></ha-icon>Karte</button>`); box.appendChild(el);
+    });
+    else {
+      const cols = [...Array(n)].map(() => { const c = document.createElement("div"); c.className = "gin"; c.dataset.l = "0"; box.appendChild(c); return c; });
+      asList(v.cards).forEach((c, i) => cols[i % n].appendChild(this._cell(c, "0/" + i)));
+      cols[0].insertAdjacentHTML("beforeend", `<button class="dadd" data-d="add" data-l="0"><ha-icon icon="mdi:plus"></ha-icon>Karte</button>`);
+    }
+    st.replaceChildren(box);
+    if (Array.isArray(v.sections)) st.insertAdjacentHTML("beforeend", `<div style="margin:20px auto 0;max-width:${box.style.maxWidth}"><button class="db" data-d="secadd"><ha-icon icon="mdi:plus"></ha-icon>Abschnitt</button></div>`);
+    this._sizes(); this._mark(); clearTimeout(this._s2); this._s2 = setTimeout(() => this._sizes(), 500);
+  }
+  _blkClean() { if (this._blk && this._blk.size > 40) this._blk.clear(); }
+  _mark() {
+    this.dz.querySelectorAll(".sel").forEach((x) => x.classList.remove("sel")); const s = this.sel; if (!s) return;
+    const el = s.p ? this.dz.querySelector(`.cell[data-p="${s.p}"]`) : s.s !== undefined ? this.dz.querySelector(`.dsec[data-s="${s.s}"]`) : null;
+    if (el) { el.classList.add("sel"); this._size(el); }
+  }
+
+  // ---- Feld
+  _panel() {
+    this._freeMain(); const s = this.sel, slot = this._$(".dps"), old = slot.querySelector(".dp"), y = old && this._pk === JSON.stringify([s, this.sub]) ? old.scrollTop : 0;
+    this._pk = JSON.stringify([s, this.sub]);
+    let h = ""; try { h = !s ? "" : s.page ? this._pPage() : s.s !== undefined ? this._pSec(s.s) : s.add !== undefined ? this._pAdd() : this.sub ? this._pSub() : this._pCard(s.p); } catch (e) { console.error(LOG, e); h = `<div class="nt">Fehler: ${esc(e.message)}</div>`; }
+    this._$(".dbody").classList.toggle("has", !!h); slot.innerHTML = h ? `<aside class="dp" aria-label="Einstellungen">${h}</aside>` : "";
+    const p = slot.querySelector(".dp"); if (p) { p.scrollTop = y; this._mountExtras(p); }
+  }
+  _head(t, sub, back) { return `<header>${back ? `<button data-d="back" aria-label="Zurück" style="margin:-6px 0 -6px -10px"><ha-icon icon="mdi:arrow-left"></ha-icon></button>` : ""}<div><b>${esc(t)}</b><small>${esc(sub)}</small></div><button data-d="close" aria-label="Feld schließen"><ha-icon icon="mdi:close"></ha-icon></button></header>`; }
+  _b(d, icon, t, x = "") { return `<button class="db" data-d="${d}" ${x}><ha-icon icon="mdi:${icon}"></ha-icon>${t}</button>`; }
+  _sg(d, l, o, cur) { return o.length > 1 ? `<div><span class="l">${l}</span><div class="sg" role="group" aria-label="${l}">${o.map(([v, t]) => `<button data-d="${d}" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join("")}</div></div>` : ""; }
+  _tg(k, l, on) { return `<button class="tg" role="switch" aria-checked="${!!on}" data-d="flag" data-k="${k}">${l}<i></i></button>`; }
+  _in(k, l, v, t = "text", ph = "") { return `<div><label class="l" for="d-${k}">${l}</label><input id="d-${k}" data-k="${k}" type="${t}" value="${esc(v ?? "")}" placeholder="${esc(ph)}"></div>`; }
+
+  _place(p) {
+    const grp = p.split("/").length > 2;
+    return `<div><span class="l">Platz${grp ? " in der Gruppe" : ""}</span><div class="rw">${this._b("mv", "arrow-up", "Früher", 'data-n="-1"')}${this._b("mv", "arrow-down", "Später", 'data-n="1"')}${this._b("dup", "content-duplicate", "Duplizieren")}${this._b("cpy", "content-copy", "Kopieren nach …")}${this._b("del", "delete-outline", "Entfernen")}</div></div>`;
+  }
+  _sizeForm(p, c) {
+    if (!this.inGrid(p)) return p.split("/").length > 2 ? "" : `<div class="nt">Größen gibt es auf Seiten mit Raster (oben „In Raster umwandeln“).</div>`;
+    const cell = this.dz.querySelector(`.cell[data-p="${p}"]`), o = this.opts(c, cell && cell.querySelector(":scope>hui-card")), lo = o.min_columns || 1, hi = o.max_columns || 12;
+    const W = [[3, "klein"], [4, "Drittel"], [6, "halb"], [9, "breit"], [12, "ganz"]].filter(([v]) => v >= lo && v <= hi && (v !== 9 || o.columns === 9));
+    const H = [["auto", "auto"], [1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"], [6, "6"]].filter(([v]) => v === "auto" ? !o.min_rows || o.rows === "auto" || (c.grid_options || {}).rows : v >= (o.min_rows || 1) && v <= (o.max_rows || 6));
+    return this._sg("w", "Breite", W, o.columns === "full" ? 12 : o.columns) + this._sg("h", "Höhe in Zeilen", H, o.rows)
+      + (W.length === 2 && lo >= 6 ? `<div class="nt">Schmaler als die Hälfte lässt Home Assistant diese Karte${c.type === "tile" && !c.vertical ? " nur mit „Symbol über dem Text“" : " nicht"} zu.</div>` : "")
+      + (c.grid_options ? this._b("sizeauto", "restore", "Größe auf Standard") : "");
+  }
+  _tap(c) {
+    const t = c.tap_action || {}, dash = absPath(this.cfg, ""), inside = (x) => String(x || "").startsWith(dash) ? String(x).slice(dash.length) : null;
+    if (c.type === "heading" && !c.tap_action && !c.icon) return "";
+    const cur = !t.action ? "" : t.action === "none" ? "none" : t.action === "navigate" ? "nav" : "own", paths = this._paths(), here = t.action === "navigate" ? inside(t.navigation_path) : null;
+    return `<div><label class="l" for="d-tap">Beim Antippen</label><select id="d-tap" data-k="tap">${[["", "Standard"], ["none", "nichts"], ["nav", "Seite öffnen"], ...(cur === "own" ? [["own", "eigene Aktion"]] : [])].map(([v, l]) => `<option value="${v}" ${v === cur ? "selected" : ""}>${l}</option>`).join("")}</select></div>`
+      + (cur === "nav" ? `<div><label class="l" for="d-nav">Seite</label><select id="d-nav" data-k="nav">${here !== null && paths.some((x) => x[0] === here) ? "" : `<option value="" selected>${esc(t.navigation_path || "(wählen)")}</option>`}${paths.map(([v, l]) => `<option value="${esc(v)}" ${v === here ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></div>` : "");
+  }
+  _paths() {
+    const { floors } = buildLayout(this.cfg, this.ed._hass), out = this.pages.map((p) => [p.view.path, p.view.title || p.view.path]);
+    floors.forEach((f) => { out.push([f.path, f.name]); f.areas.forEach((a) => out.push([a.path, `${f.name}: ${a.name}`])); });
+    asList(this.cfg.pages).forEach((pg) => out.push([pg.path || slug(pg.title), pg.title]));
+    const seen = new Set(); return out.filter(([p]) => p && !seen.has(p) && seen.add(p));
+  }
+  _pCard(p) {
+    const c = this.get(p); if (!c) return ""; const inG = p.split("/").length > 2, up = inG ? this._b("up", "arrow-left", "Zurück zur Gruppe") : "";
+    if (this.isGroup(c)) return this._head(this.label(c), `${c.cards.length} ${c.cards.length === 1 ? "Karte" : "Karten"}, ${GROUP_TYPES[c.type]}`) + up
+      + (this.open === p ? `<div class="nt">Die Gruppe ist offen. Tippe eine Karte darin an, zieh sie heraus oder zieh andere hinein.</div>${this._b("gclose", "check", "Gruppe schließen")}${this._b("addin", "plus", "Karte in die Gruppe")}`
+        : `<button class="db pri" data-d="gopen">Gruppe öffnen</button><div class="nt">Geschlossen verschiebst und kopierst du alle Karten zusammen.</div>`)
+      + this._sg("gtype", "Anordnung", Object.entries(GROUP_TYPES), c.type) + (c.type === "grid" ? this._sg("gcols", "Spalten", [1, 2, 3, 4].map((x) => [x, x]), c.columns || 3) : "")
+      + this._sizeForm(p, c) + this._place(p) + this._b("gdis", "ungroup", "Gruppe auflösen");
+    if (c.type === BLOCK_CARD) return this._head(this.label(c), "Automatischer Baustein") + up + (inG ? `<div class="nt">Regel ändern: Zieh den Baustein zuerst aus der Gruppe heraus.</div>`
+      : `<details open><summary>Regel, Kartenart und Treffer</summary><div class="hideNav" data-main="hcard"></div></details>`) + this._place(p);
+    const st = String(c.type || ""), pop = isPopupCard(c), nk = c.type === "heading" ? "heading" : ["entities", "glance", "markdown", "history-graph", "calendar", "todo-list", "statistics-graph"].includes(st) ? "title" : "name";
+    const named = ["tile", "button", "gauge", "sensor", "heading", "entities", "glance", "history-graph", "light", "thermostat", "humidifier", "weather-forecast", "todo-list", "statistics-graph", "custom:bubble-card"].includes(st) || nk in c;
+    const fn = (this.ed._hass.states[c.entity] || { attributes: {} }).attributes.friendly_name || "";
+    return this._head(this.label(c), cardName(st) + (c.entity ? " · " + c.entity : "")) + up
+      + (typeof c.entity === "string" || ["tile", "gauge", "sensor", "button"].includes(st) ? `<div><span class="l">Gerät</span><button class="db" style="width:100%" data-d="ent"><ha-icon icon="mdi:swap-horizontal"></ha-icon>${esc(fn || c.entity || "wählen")}</button></div>` : "")
+      + this._sizeForm(p, c)
+      + (st === "tile" ? `<div><span class="l">Farbe</span><div class="cw">${TILE_COLORS.map(([v, l]) => `<button data-d="color" data-v="${v}" aria-pressed="${(c.color || "") === v}" aria-label="${l}" title="${l}"><i style="background:${v === "primary" ? "#009ac7" : v ? `var(--${v}-color)` : "conic-gradient(#f5a300 50%,#78868e 0)"}"></i></button>`).join("")}</div></div>` : "")
+      + (named ? this._in("name:" + nk, nk === "name" ? "Name" : "Überschrift", c[nk], "text", nk === "name" ? fn : "") : "")
+      + (["tile", "button", "heading", "sensor", "custom:bubble-card"].includes(st) || "icon" in c ? `<div><span class="l">Symbol</span><div data-icon></div></div>` : "")
+      + (st === "gauge" ? this._in("num:min", "Von", c.min, "number", "0") + this._in("num:max", "Bis", c.max, "number", "100") : "")
+      + (st === "tile" ? this._tg("!hide_state", "Zustand anzeigen", !c.hide_state) + this._tg("vertical", "Symbol über dem Text", c.vertical) : "")
+      + (st === "button" ? this._tg("~show_name", "Name anzeigen", c.show_name !== false) + this._tg("~show_icon", "Symbol anzeigen", c.show_icon !== false) + this._tg("show_state", "Zustand anzeigen", c.show_state) : "")
+      + (pop ? "" : this._tap(c)) + this._place(p)
+      + `<details data-det="ha"><summary>Alle Einstellungen dieser Karte</summary><div data-ha></div></details>`
+      + (!inG && (typeof c.entity === "string" || Array.isArray(c.entities)) ? `<details><summary>Automatisch machen</summary><div class="nt" style="margin-bottom:10px">Diese Karte, genau so eingestellt, für alle Geräte verwenden, die zu einer Regel passen. Neue Geräte kommen dann von selbst dazu.</div>${this._b("auto", "auto-fix", "Automatisch machen")}</details>` : "")
+      + `<details><summary>Als Text bearbeiten</summary><textarea id="d-json" aria-label="Karte als Text" spellcheck="false">${esc(JSON.stringify(c, null, 2))}</textarea><div class="rw" style="margin-top:8px">${this._b("json", "check", "Übernehmen")}</div><div class="nt" id="d-jerr">Format: JSON</div></details>`;
+  }
+  _pSec(i) {
+    const s = this.conts[i], v = this.view; if (!s) return "";
+    return this._head(`Abschnitt ${i + 1}`, `${asList(s.cards).length} Karten`) + (s.title !== undefined ? this._in("sectitle", "Titel", s.title) : "")
+      + (asList(s.cards).some((c) => c.type === "heading") ? "" : this._b("sechead", "format-title", "Überschrift einfügen"))
+      + this._sg("span", "Breite in Spalten", [...Array(Math.min(4, +v.max_columns || 4))].map((_, x) => [x + 1, x + 1]), +s.column_span || 1)
+      + `<div><span class="l">Platz</span><div class="rw">${this._b("smv", "arrow-left", "Nach vorne", 'data-n="-1"')}${this._b("smv", "arrow-right", "Nach hinten", 'data-n="1"')}${this._b("sdup", "content-duplicate", "Duplizieren")}${this._b("sdel", "delete-outline", "Entfernen")}</div></div>`;
+  }
+  _pPage() {
+    const { key, view: v } = this.page;
+    if (v.link) return this._head(v.title || v.path, "Verknüpfte Seite") + `<div data-main="hpage"></div>`;
+    return this._head("Seite einstellen", "Feste Seite") + this._in("page:title", "Titel", v.title) + this._in("page:path", "Pfad", v.path) + `<div><span class="l">Symbol</span><div data-icon="page"></div></div>`
+      + this._tg("page:subview", "Unterseite (kein Tab, nur über Knopf)", v.subview) + this._sg("pos", "Position", [["views_before", "vor den Etagen"], ["views_after", "nach den Etagen"]], key)
+      + `<div class="rw">${this._b("pmv", "arrow-up", "Weiter nach vorne", 'data-n="-1"')}${this._b("pmv", "arrow-down", "Weiter nach hinten", 'data-n="1"')}</div>`
+      + (Array.isArray(v.sections) ? this._sg("mc", "Spalten auf breitem Bildschirm", [1, 2, 3, 4].map((x) => [x, x]), +v.max_columns || 4) : "")
+      + `<div class="rw">${this._b("pdup", "content-duplicate", "Seite duplizieren")}${this._b("pdel", "delete-outline", "Seite entfernen")}</div>`
+      + (v.badges || v.header ? `<div class="nt">Abzeichen und Kopfbereich dieser Seite bleiben erhalten, werden hier aber nicht gezeigt.</div>` : "");
+  }
+  _pAdd() {
+    if (this.sub) return this._pSub();
+    return this._head("Karte hinzufügen", this.view.title || "") + `<div class="pk">${NEW_CARDS.map(([k, l, s, i]) => `<button data-d="new" data-v="${k}"><ha-icon icon="${i}"></ha-icon><span>${l}${s ? `<small>${s}</small>` : ""}</span></button>`).join("")}</div>
+      <div class="rw">${this._b("sub", "content-copy", "Karte aus einem Dashboard …", 'data-v="dash"')}${this._b("sub", "dots-horizontal", "Andere Kartenart …", 'data-v="other"')}</div>`;
+  }
+  _pSub() {
+    const k = this.sub, srch = (l) => `<div><label class="l" for="d-q">${l}</label><input id="d-q" value="${esc(this.q)}" placeholder="Teilwörter" autocomplete="off"></div>`;
+    if (k === "copy") return this._head("Kopieren nach …", this.label(this.get(this.sel.p)), 1) + `<div class="pk">${this.pages.filter((p) => !p.view.link).map((p) => `<button data-d="cpto" data-path="${esc(p.view.path)}"><ha-icon icon="${esc(p.view.icon || "mdi:view-dashboard-outline")}"></ha-icon><span>${esc(p.view.title || p.view.path)}</span></button>`).join("")}</div>`;
+    if (k === "ent" || k.startsWith("newent:")) return this._head("Gerät wählen", "", 1) + srch("Name, Raum oder ID suchen") + `<div class="pk" data-list="ent">${this._entList()}</div>`;
+    if (k === "other") return this._head("Andere Kartenart", "", 1) + srch("Suchen") + `<div class="pk" data-list="other">${this._otherList()}</div>`;
+    if (k === "dash") return this._head("Karte aus einem Dashboard", "", 1) + `<div><label class="l" for="d-ds">Dashboard</label><select id="d-ds"></select></div>` + srch("Seite, Kartentyp oder Gerät") + `<div class="pk" data-list="dash"><div class="nt">Lädt …</div></div>`;
+    return "";
+  }
+  _match(t) { const x = lower(t); return lower(this.q).split(/\s+/).filter(Boolean).every((w) => x.includes(w)); }
+  _entList() {
+    const h = this.ed._hass, dom = this.sub === "newent:gauge" || this.sub === "newent:sensor" ? ["sensor", "number", "input_number"] : this.sub === "newent:toggle" ? ["switch", "light", "input_boolean", "fan", "automation", "cover", "climate"] : null;
+    const l = Object.values(h.states).filter((s) => !dom || dom.includes(s.entity_id.split(".")[0])).map((s) => {
+      const e = (h.entities || {})[s.entity_id] || {}, a = (h.areas || {})[e.area_id || ((h.devices || {})[e.device_id] || {}).area_id]; return { id: s.entity_id, n: s.attributes.friendly_name || s.entity_id, a: a ? a.name : "" };
+    }).filter((x) => this._match(`${x.n} ${x.a} ${x.id}`)).sort((a, b) => a.n.localeCompare(b.n, "de"));
+    return l.slice(0, 40).map((x) => `<button data-d="pickent" data-v="${esc(x.id)}"><span>${esc(x.n)}<small>${esc([x.a, x.id].filter(Boolean).join(" · "))}</small></span></button>`).join("") + (l.length > 40 ? `<div class="nt">… und ${l.length - 40} weitere. Weiter eintippen.</div>` : l.length ? "" : `<div class="nt">Nichts gefunden.</div>`);
+  }
+  _otherList() {
+    const l = [...asList(window.customCards).filter((c) => c && c.type).map((c) => ["custom:" + c.type, c.name || c.type, "eigene Karte"]), ...CORE_CARDS.map((t) => [t, cardName(t), "Home Assistant · " + t])].filter((x) => this._match(x.join(" ")));
+    return l.map(([t, n, s]) => `<button data-d="other" data-v="${esc(t)}"><span>${esc(n)}<small>${esc(s)}</small></span></button>`).join("") || `<div class="nt">Nichts gefunden.</div>`;
+  }
+  async _dashList(url) {
+    const p = this._$(".dp"), sel = p.querySelector("#d-ds"), ds = await this.ed._loadDashboards();
+    const load = async (u) => {
+      const conf = await this.ed._loadDashConfig(u || null), out = [];
+      const walk = (n, v) => { if (Array.isArray(n)) n.forEach((x) => walk(x, v)); else if (n && typeof n === "object") { if (n.type && !n.sections) out.push({ v, c: n }); walk(n.cards, v); } };
+      asList(conf && conf.views).forEach((v) => { asList(v.sections).forEach((x) => walk(x.cards, v.title || v.path)); walk(v.cards, v.title || v.path); });
+      this._du = u; this._dc = out; return out.length;
+    };
+    if (url !== undefined) { if (url !== this._du) await load(url); }
+    else if (!this._dc || !this._dc.length) for (const d of ds) if (await load(d.url_path ?? "")) break; // erstes Dashboard, das Karten hat
+    url = this._du;
+    if (!sel.isConnected) return;
+    sel.innerHTML = ds.map((d) => `<option value="${esc(d.url_path ?? "")}" ${(d.url_path ?? "") === (url ?? "") ? "selected" : ""}>${esc(d.title)}</option>`).join("");
+    p.querySelector("[data-list=dash]").innerHTML = this._dc.map((x, i) => [x, i]).filter(([x]) => this._match(`${x.v} ${x.c.type} ${x.c.entity || ""} ${this.ed._cardLabel(x.c)}`)).slice(0, 60)
+      .map(([x, i]) => `<button data-d="use" data-v="${i}"><span>${esc(this.label(x.c))}<small>${esc(cardName(x.c.type))} · Seite ${esc(x.v)}</small></span></button>`).join("") || `<div class="nt">Keine Karten gefunden.</div>`;
+  }
+
+  // ---- Bausteine aus HA und aus dem Editor-Tab einsetzen (nicht nachbauen)
+  _mountExtras(p) {
+    const m = p.querySelector("[data-main]");
+    if (m) {
+      const { key, v } = this.page, ed = this.ed;
+      ed._sel = m.dataset.main === "hpage" ? { kind: "hpage", key, v } : { kind: "hcard", key, v, sec: +this.sel.p.split("/")[0], c: +this.sel.p.split("/")[1] };
+      m.append(ed._root.querySelector("#main"), ed._root.querySelector("#prev")); this._mainIn = true; ed._renderMain(); if (m.dataset.main !== "hpage") ed._renderPreview();
+    }
+    const ic = p.querySelector("[data-icon]"); if (ic) this._iconPicker(ic);
+    if (this.sub === "dash") this._dashList();
+    const q = p.querySelector("#d-q"); if (q && !this.ed._hass.kioskMode && matchMedia("(pointer:fine)").matches) q.focus();
+    const d = p.querySelector("[data-det=ha]"); if (d) d.addEventListener("toggle", () => { if (d.open && !d._on) { d._on = true; this._haEditor(d.querySelector("[data-ha]"), this.sel.p); } });
+  }
+  _freeMain() { if (!this._mainIn) return; this._mainIn = false; const w = this.ed._root.querySelector(":scope>.wrap"), m = this.dz.querySelector("#main"), pv = this.dz.querySelector("#prev"); if (w && m) w.append(m, pv); }
+  async _iconPicker(box) {
+    const page = box.dataset.icon === "page", ref = page ? this.view : this.get(this.sel.p), put = (v) => { if (v) ref.icon = v; else delete ref.icon; this.changed("icon", false); if (page) this._tabs(); };
+    if (!customElements.get("ha-icon-picker")) { box.innerHTML = `<input value="${esc(ref.icon || "")}" placeholder="mdi:home" aria-label="Symbol">`; box.firstChild.addEventListener("change", (e) => put(e.target.value.trim())); return; }
+    const p = document.createElement("ha-icon-picker"); p.hass = this.ed._hass; p.value = ref.icon || ""; p.addEventListener("value-changed", (e) => { e.stopPropagation(); p.value = e.detail.value; put(e.detail.value); }); box.replaceChildren(p);
+  }
+  async _haEditor(box, p) {
+    box.innerHTML = `<div class="nt">Editor lädt …</div>`; const ref = this.get(p);
+    if (!customElements.get("hui-card-element-editor")) await this.ed._loadHaEditors();
+    if (!box.isConnected) return;
+    if (!customElements.get("hui-card-element-editor")) { box.innerHTML = `<div class="nt">Der Editor von Home Assistant ist hier nicht verfügbar. Nutze „Als Text bearbeiten“.</div>`; return; }
+    const ed = document.createElement("hui-card-element-editor"), t0 = Date.now(); let cur = ref, first = true;
+    ed.hass = this.ed._hass; ed.lovelace = { config: { views: [] }, editMode: true }; ed.value = clone(ref);
+    ed.addEventListener("config-changed", (e) => {
+      e.stopPropagation(); const conf = e.detail && e.detail.config, tidy = first && Date.now() - t0 < 1500; first = false;
+      if (tidy || !conf || !conf.type) return; // HA räumt die Karte beim Öffnen auf – das ist keine Änderung des Benutzers
+      const at = this.find(cur); if (!at) return; const [l, i] = this.split(at); cur = clone(conf); this.list(l)[i] = cur; this.changed("ha", false);
+    });
+    box.replaceChildren(ed);
+  }
+
+  // ---- Bedienung
+  _select(p, keepSub) {
+    const parts = p.split("/"); // geschlossene Gruppe: die äußerste gilt
+    for (let n = 2; n < parts.length; n++) { const g = parts.slice(0, n).join("/"); if (!(this.open === g || this.open.startsWith(g + "/"))) { p = g; break; } }
+    const was = this.open; if (this.open && p !== this.open && !p.startsWith(this.open + "/")) this.open = p.split("/").length > 2 ? this.split(p)[0] : "";
+    this.sel = { p }; if (!keepSub) this.sub = null; this.q = ""; if (was !== this.open) this._stage(); this._mark(); this._panel();
+    this._show();
+  }
+  _show() { const el = this.dz.querySelector(".cell.sel"); if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+  _close() { this.sel = null; this.sub = null; const o = this.open; this.open = ""; if (o) this._stage(); this._mark(); this._panel(); }
+  _go(path) { this.path = path; this.sel = null; this.sub = null; this.open = ""; this.ask = false; this.render(); }
+  insert(l, i, c) { const a = this.list(l); a.splice(i, 0, c); this.sub = null; this.q = ""; this.sel = { p: this.find(c) }; if (this.commit()) { if (l.includes("/")) this.open = l; this._stage(); this._select(this.find(c)); } }
+  addNew(c) { this.insert(this.sel.add, this.list(this.sel.add).length, c); }
+  async stub(type) {
+    let c = { type }; try { const h = await window.loadCardHelpers(); let el = null; try { el = await h.createCardElement({ type }); } catch (e) { /* Karte braucht mehr Angaben */ }
+      const tag = type.startsWith("custom:") ? type.slice(7) : `hui-${type}-card`;
+      await Promise.race([customElements.whenDefined(tag), new Promise((r) => setTimeout(r, 2500))]); // HA lädt seltene Karten erst bei Bedarf
+      const cls = customElements.get(tag) || (el && el.constructor), ids = Object.keys(this.ed._hass.states);
+      if (cls && cls.getStubConfig) c = { type, ...(await cls.getStubConfig(this.ed._hass, ids, ids)) }; } catch (e) { console.warn(LOG, "Beispiel für", type, "nicht verfügbar", e); }
+    return c.type === type ? c : { ...c, type };
+  }
+  leave(path) {
+    const url = absPath(this.cfg, path || ""); this.stop();
+    if (`${location.pathname}` !== url) { history.pushState(null, "", url); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } })); } else history.replaceState(null, "", url);
+  }
+  newPath(base) { const have = new Set(this._paths().map((x) => x[0])); let p = base, n = 2; while (have.has(p)) p = `${base}-${n++}`; return p; }
+
+  async _click(e) {
+    const t = e.target.closest("[data-d],.shd"); if (!t || this._eat) return;
+    if (t.classList.contains("shd")) { const p = t.parentElement.dataset.p; if (p) this._select(p); return; }
+    const d = t.dataset, s = this.sel || {}, c = s.p ? this.get(s.p) : null, v = this.view;
+    const setGrid = (k, x) => { c.grid_options = { ...(c.grid_options || {}), [k]: x }; this.changed(); };
+    switch (d.d) {
+      case "quit": if (this.ed._dirty) { this.ask = true; this._tabs(); this._$(".dstrip").scrollIntoView({ block: "center" }); } else this.leave(this.path); break;
+      case "quit2": this.ed._cfg = clone(this.ed._norm); this.ed._dirty = false; this.hist = []; this.fut = []; this.ask = false; this.leave((this.pages.find((p) => p.view.path === this.path) || this.pages[0]).view.path); break;
+      case "stay": this.ask = false; this._tabs(); break;
+      case "undo": this._step(this.hist, this.fut); break;
+      case "redo": this._step(this.fut, this.hist); break;
+      case "save": if (this.ed._dirty) { t.disabled = true; t.textContent = "Speichere …"; this.ed._saveTo = absPath(this.cfg, this.path); await this.ed._save(); } else this.leave(this.path); break;
+      case "classic": this.ed._sel = { kind: "hpage", key: this.page.key, v: this.page.v }; this.stop(); break;
+      case "tab": this._go(d.path); break;
+      case "page": this.sel = { page: 1 }; this.sub = null; this._mark(); this._panel(); break;
+      case "close": this._close(); break;
+      case "back": this.sub = null; this.q = ""; this._panel(); break;
+      case "newpage": { const path = this.newPath("neue-seite"); this.cfg.views_after = [...asList(this.cfg.views_after), { title: "Neue Seite", path, type: "sections", max_columns: 2, sections: [{ type: "grid", cards: [] }] }]; this.commit(); this._go(path); this.sel = { page: 1 }; this._panel(); break; }
+      case "tosec": { const cards = asList(v.cards); delete v.cards; v.type = "sections"; const n = Math.min(3, Math.max(1, cards.length)); v.max_columns = n; v.sections = [...Array(n)].map((_, i) => ({ type: "grid", cards: cards.filter((_, j) => j % n === i) })); this.commit(); this.sel = null; this.render(); this.toast("Umgewandelt. Jetzt lassen sich auch Größen einstellen."); break; }
+      // Abschnitte
+      case "sec": this.sel = { s: +d.s }; this.sub = null; this.open && ((this.open = ""), this._stage()); this._mark(); this._panel(); break;
+      case "secadd": v.sections.push({ type: "grid", cards: [] }); this.sel = { s: v.sections.length - 1 }; this.changed(); break;
+      case "sechead": asList(this.conts[s.s].cards); this.insert(String(s.s), 0, { type: "heading", heading: "Überschrift" }); break;
+      case "span": if (+d.v === 1) delete v.sections[s.s].column_span; else v.sections[s.s].column_span = +d.v; this.changed(); break;
+      case "smv": { const j = s.s + +d.n; if (j < 0 || j >= v.sections.length) break; [v.sections[s.s], v.sections[j]] = [v.sections[j], v.sections[s.s]]; this.sel = { s: j }; this.changed(); break; }
+      case "sdup": v.sections.splice(s.s + 1, 0, clone(v.sections[s.s])); this.sel = { s: s.s + 1 }; this.changed(); this.toast("Abschnitt mit allen Karten dupliziert."); break;
+      case "sdel": v.sections.splice(s.s, 1); this.sel = null; this.changed(); this.toast("Abschnitt entfernt. Mit dem Pfeil oben machst du das rückgängig."); break;
+      // Seite
+      case "pos": { const { key, v: i } = this.page; if (key === d.v) break; const [x] = this.cfg[key].splice(i, 1); this.cfg[d.v] = asList(this.cfg[d.v]); if (d.v === "views_before") this.cfg[d.v].push(x); else this.cfg[d.v].unshift(x); this.commit(); this.render(); break; }
+      case "pmv": { const { key, v: i } = this.page, a = this.cfg[key], j = i + +d.n; if (j < 0 || j >= a.length) break; [a[i], a[j]] = [a[j], a[i]]; this.commit(); this.render(); break; }
+      case "mc": v.max_columns = +d.v; this.changed(); break;
+      case "pdup": { const { key, v: i } = this.page, n = clone(v); n.title = `${v.title || v.path} (Kopie)`; n.path = this.newPath(`${v.path}-kopie`); this.cfg[key].splice(i + 1, 0, n); this.commit(); this._go(n.path); this.sel = { page: 1 }; this._panel(); this.toast("Seite dupliziert, mit eigenem Pfad."); break; }
+      case "pdel": { if (this.pages.length < 2) { this.toast("Die letzte feste Seite bleibt, sie ist die Startseite."); break; } const { key, v: i } = this.page; this.cfg[key].splice(i, 1); this.commit(); this._go(this.pages[0].view.path); this.toast("Seite entfernt. Mit dem Pfeil oben machst du das rückgängig."); break; }
+      // Karten
+      case "w": setGrid("columns", +d.v === 12 && c.grid_options && c.grid_options.columns === "full" ? "full" : +d.v); break;
+      case "h": setGrid("rows", d.v === "auto" ? "auto" : +d.v); break;
+      case "sizeauto": delete c.grid_options; this.changed(); break;
+      case "color": if (d.v) c.color = d.v; else delete c.color; this.changed(); break;
+      case "flag": this._flag(d.k, c); break;
+      case "mv": this._mv(s.p, +d.n); break;
+      case "dup": { const [l, i] = this.split(s.p); this.insert(l, i + 1, clone(c)); this.toast("Dupliziert. Die Kopie steht direkt daneben."); break; }
+      case "del": { const [l, i] = this.split(s.p); this.list(l).splice(i, 1); this.sel = l.includes("/") ? { p: l } : null; this.changed(); this.toast("Entfernt. Mit dem Pfeil oben machst du das rückgängig."); break; }
+      case "cpy": this.sub = "copy"; this._panel(); break;
+      case "cpto": { const x = clone(c); this._go(d.path); if (Array.isArray(this.view.sections) && !this.view.sections.length) this.view.sections.push({ type: "grid", cards: [] }); this.insert("0", this.list("0").length, x); this.toast(`Kopiert. Du bist jetzt auf „${this.view.title || this.path}“.`); break; }
+      case "ent": this.sub = "ent"; this._panel(); break;
+      case "pickent": if (this.sub === "ent") { c.entity = d.v; this.sub = null; this.q = ""; this.changed(); } else { const k = this.sub.slice(7); this.addNew(k === "toggle" ? { type: "tile", entity: d.v, features: [{ type: "toggle" }], grid_options: { columns: 12, rows: 2 } } : k === "sensor" ? { type: "sensor", entity: d.v, graph: "line" } : { type: k, entity: d.v }); } break;
+      case "json": { const er = this._$("#d-jerr"); try { const x = JSON.parse(this._$("#d-json").value); if (!x || !x.type) throw new Error("„type“ fehlt"); const [l, i] = this.split(s.p); this.list(l)[i] = x; this.changed(); this.toast("Übernommen."); } catch (err) { er.textContent = "Fehler: " + err.message; } break; }
+      case "auto": { const [l, i] = this.split(s.p); this.list(l)[i] = this.ed._autoBlock(c); this.changed(); this.toast("Automatisch gemacht. Prüf jetzt die Regel und die Treffer."); break; }
+      // Gruppen
+      case "gsel": this.sel = { p: d.path }; this.sub = null; this._mark(); this._panel(); break;
+      case "gopen": this.open = s.p; this._stage(); this._panel(); break;
+      case "gclose": this.open = s.p.split("/").length > 2 ? this.split(s.p)[0] : ""; this._stage(); this._panel(); break;
+      case "up": this.sel = { p: this.split(s.p)[0] }; this._mark(); this._panel(); break;
+      case "gtype": c.type = d.v; if (d.v !== "grid") { delete c.columns; delete c.square; } else c.square = false; this.changed(); break;
+      case "gcols": c.columns = +d.v; this.changed(); break;
+      case "gdis": { const [l, i] = this.split(s.p), w = this.inGrid(s.p) ? this.opts(c, this.dz.querySelector(`.cell[data-p="${s.p}"]>hui-card`)).columns : 0, n = c.type === "horizontal-stack" ? c.cards.length : c.type === "grid" ? c.columns || 3 : 1;
+        const out = c.cards.map((x) => (w && !x.grid_options ? { ...x, grid_options: { columns: Math.max(3, Math.round((w === "full" ? 12 : w) / n)) } } : x)); this.list(l).splice(i, 1, ...out); this.sel = null; this.open = ""; this.changed(); this.toast("Aufgelöst. Die Karten liegen jetzt einzeln auf der Seite."); break; }
+      case "addin": this.sel = { add: s.p }; this.sub = null; this._panel(); break;
+      // Hinzufügen
+      case "add": this.sel = { add: d.l }; this.sub = null; this.q = ""; this._mark(); this._panel(); break;
+      case "sub": this.sub = d.v; this.q = ""; this._panel(); break;
+      case "new": {
+        if (["tile", "toggle", "gauge", "sensor"].includes(d.v)) { this.sub = "newent:" + d.v; this.q = ""; this._panel(); break; }
+        this.addNew({ button: { type: "button", name: "Knopf", icon: "mdi:gesture-tap", show_state: false, grid_options: { columns: 6, rows: 1 } }, heading: { type: "heading", heading: "Überschrift" }, clock: { type: "clock", clock_size: "large" },
+          group: { type: "vertical-stack", cards: [], ...(this.sel.add.includes("/") ? {} : { grid_options: { columns: 6, rows: "auto" } }) }, block: { type: BLOCK_CARD, block: { name: "Fenster", card: "tile", heading: false, any: [{ domain: "binary_sensor", device_class: "window" }] } } }[d.v]);
+        if (d.v === "group") { this.open = this.sel.p; this._stage(); this._panel(); } break;
+      }
+      case "other": { const l = this.sel.add, x = await this.stub(d.v); if (this.sel && this.sel.add === l) this.addNew(x); break; }
+      case "use": this.addNew(clone(this._dc[+d.v].c)); break;
+    }
+  }
+  _flag(k, c) {
+    if (k === "page:subview") { this.view.subview = !this.view.subview; this.changed(); return; }
+    if (k[0] === "!") { const n = k.slice(1); if (c[n]) delete c[n]; else c[n] = true; }
+    else if (k[0] === "~") { const n = k.slice(1); if (c[n] === false) delete c[n]; else c[n] = false; }
+    else if (c[k]) delete c[k]; else c[k] = true;
+    this.changed();
+  }
+  _mv(p, n) {
+    const [l, i] = this.split(p), a = this.list(l), c = a[i], j = i + n;
+    if (j >= 0 && j < a.length) { a.splice(i, 1); a.splice(j, 0, c); }
+    else { if (l.includes("/")) return; const b = this.conts[+l + n]; if (!b) return; b.cards = asList(b.cards); a.splice(i, 1); if (n > 0) b.cards.unshift(c); else b.cards.push(c); }
+    this.sel = { p: this.find(c) }; this.changed();
+  }
+  _input(e) {
+    const t = e.target, k = t.dataset.k, v = t.value;
+    if (t.id === "d-q") { this.q = v; clearTimeout(this._qt); this._qt = setTimeout(() => { const b = this._$("[data-list]"); if (!b) return; if (b.dataset.list === "ent") b.innerHTML = this._entList(); else if (b.dataset.list === "other") b.innerHTML = this._otherList(); else this._dashList(this._du); }, 150); return; }
+    if (!k || t.tagName === "SELECT") return; const c = this.sel && this.sel.p ? this.get(this.sel.p) : null, [a, b] = k.split(":");
+    if (a === "name") { if (v) c[b] = v; else delete c[b]; } else if (a === "num") { if (v === "") delete c[b]; else c[b] = +v; }
+    else if (a === "sectitle") this.conts[this.sel.s].title = v;
+    else if (k === "page:title") this.view.title = v;
+    else if (k === "page:path") return; // erst beim Verlassen des Feldes
+    if (this.commit(k)) { clearTimeout(this._it); this._it = setTimeout(() => { this._stage(); if (a === "page") this._tabs(); }, 250); }
+  }
+  _change(e) {
+    const t = e.target, k = t.dataset.k, v = t.value, c = this.sel && this.sel.p ? this.get(this.sel.p) : null;
+    if (t.id === "d-ds") { this._dashList(v); return; }
+    if (k === "page:path") {
+      const p = slug(v) || this.view.path, old = this.view.path; if (p === old) { t.value = old; return; }
+      if (this._paths().some((x) => x[0] === p)) { this.toast(`Den Pfad „${p}“ gibt es schon.`); t.value = old; return; }
+      this.view.path = p; if (this.cfg.home_path === old) this.cfg.home_path = p; this.path = p; this.commit(); this.render(); this.toast("Pfad geändert. Knöpfe, die auf den alten Pfad zeigen, bitte anpassen."); return;
+    }
+    if (k === "tap") { if (v === "own") return; if (!v) delete c.tap_action; else c.tap_action = v === "none" ? { action: "none" } : { action: "navigate", navigation_path: absPath(this.cfg, this._paths()[0][0]) }; this.changed(); }
+    if (k === "nav" && v) { c.tap_action = { action: "navigate", navigation_path: absPath(this.cfg, v) }; this.changed(); }
+  }
+
+  // ---- Ziehen und Größe ändern: Maus überall auf der Karte, Finger nur am Griff (sonst ließe sich nicht scrollen)
+  _down(e) {
+    if (e.button) return; const rs = e.target.closest("[data-rs]"), grip = e.target.closest("[data-grip]"); let el = e.target.closest(".cell[data-p]");
+    if (!el || (!rs && !grip && (e.pointerType !== "mouse" || !e.target.classList.contains("shd")))) return;
+    const p = el.dataset.p, c = this.get(p), x0 = e.clientX, y0 = e.clientY, r = el.getBoundingClientRect(); let on = false, gh, mk, to = null;
+    const eat = () => { this._eat = true; setTimeout(() => { this._eat = false; }, 60); };
+    const listen = (m, u, x) => { const o = [["pointermove", m], ["pointerup", u], ["pointercancel", x]]; o.forEach(([n, f]) => window.addEventListener(n, f)); return () => o.forEach(([n, f]) => window.removeEventListener(n, f)); };
+    if (rs) {
+      e.preventDefault(); const g = el.parentElement, span = +getComputedStyle(g).getPropertyValue("--span") || 1, cw = (g.clientWidth + 8) / (12 * span), o = this.opts(c, el.querySelector(":scope>hui-card")), wasW = o.columns === "full" ? 12 * span : o.columns; let w = wasW, h = o.rows; const lab = document.createElement("span"); lab.className = "szl";
+      const off = listen((v) => {
+        on = true; w = Math.max(o.min_columns || 1, Math.min(o.max_columns || 12 * span, 12 * span, Math.round((r.width + v.clientX - x0 + 8) / cw)));
+        const hh = Math.max(o.min_rows || 1, Math.min(o.max_rows || 12, Math.round((r.height + v.clientY - y0 + 8) / 64))); h = o.rows === "auto" && Math.abs(v.clientY - y0) < 24 ? "auto" : hh;
+        el.classList.remove("full"); el.classList.toggle("fit", h !== "auto"); el.style.setProperty("--c", w); el.style.setProperty("--r", h === "auto" ? 1 : h); lab.textContent = `${w} × ${h}`; el.append(lab);
+      }, () => { off(); lab.remove(); if (!on) return; eat(); if (w === wasW && h === o.rows) { this._size(el); return; } c.grid_options = { ...(c.grid_options || {}), ...(w !== wasW ? { columns: w } : {}), ...(h !== o.rows ? { rows: h } : {}) }; this.changed(); }, () => { off(); lab.remove(); this._size(el); });
+      return;
+    }
+    const end = (ok) => {
+      off(); if (gh) gh.remove(); if (mk) mk.remove(); el.classList.remove("drag"); if (!on) return; eat(); if (!ok || !to) return;
+      const [l, i] = this.split(p), src = this.list(l), dst = this.list(to.l), ref = to.i === null ? null : dst[to.i]; if (ref === c) return;
+      src.splice(i, 1); const at = ref ? dst.indexOf(ref) : dst.length; dst.splice(at < 0 ? dst.length : at, 0, c);
+      if (this.commit()) { const np = this.find(c); this.open = np.split("/").length > 2 ? this.split(np)[0] : ""; this.sel = { p: np }; this.sub = null; this._stage(); this._panel(); this._show(); }
+    };
+    const off = listen((v) => {
+      if (!on) {
+        if (Math.hypot(v.clientX - x0, v.clientY - y0) < 7) return; on = true; gh = document.createElement("div"); gh.className = "ghost"; gh.textContent = this.label(c); gh.style.width = Math.min(r.width, 260) + "px"; gh.style.height = Math.min(r.height, 72) + "px";
+        mk = document.createElement("div"); mk.className = "mark"; this.dz.append(gh, mk); el.classList.add("drag");
+      }
+      gh.style.left = v.clientX - Math.min(r.width, 260) / 2 + "px"; gh.style.top = v.clientY - 24 + "px";
+      if (v.clientY < 130) window.scrollBy(0, -12); else if (v.clientY > innerHeight - 70) window.scrollBy(0, 12);
+      const u = this.ed.shadowRoot.elementFromPoint(v.clientX, v.clientY); to = null; mk.style.display = "none"; if (!u || !u.closest) return;
+      const box = u.closest("[data-l]"); let over = u.closest(".cell[data-p]"); if (!box || !this.dz.contains(box) || box === el || el.contains(box)) return; // nie in sich selbst
+      if (over && over.contains(box)) over = null; if (over === el) return; const add = box.querySelector(":scope>.dadd"), l = box.dataset.l;
+      let b, x, y, w = 4, hh;
+      if (over) {
+        b = over.getBoundingClientRect(); const wide = b.width > box.clientWidth * 0.9, after = wide ? v.clientY > b.top + b.height / 2 : v.clientX > b.left + b.width / 2, i = this.split(over.dataset.p)[1] + (after ? 1 : 0);
+        to = { l, i: i < this.list(l).length ? i : null }; if (wide) { x = b.left; w = b.width; hh = 4; y = after ? b.bottom + 2 : b.top - 6; } else { x = after ? b.right + 2 : b.left - 6; y = b.top; hh = b.height; }
+      } else { b = (add || box).getBoundingClientRect(); to = { l, i: null }; x = add ? b.left - 6 : b.left; y = add ? b.top : b.bottom; w = add ? 4 : b.width; hh = add ? b.height : 4; }
+      Object.assign(mk.style, { display: "block", left: x + "px", top: y + "px", width: w + "px", height: hh + "px" });
+    }, () => end(true), () => end(false));
+  }
+}
+
+/** Runder Knopf „Gestalten“ auf festen Seiten – nur für Admins (das Dashboard wird je Benutzer erzeugt). */
+class HomeCockpitDesignButton extends HTMLElement {
+  setConfig(c) {
+    this._c = c || {}; if (this.shadowRoot) return;
+    this.attachShadow({ mode: "open" }).innerHTML = `<style>:host{display:block;height:0}
+      button{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:3;height:48px;border-radius:24px;border:0;padding:0 18px 0 14px;display:flex;align-items:center;gap:8px;
+      background:#1f2b33;color:#fff;font:500 15px Roboto,system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 10px #0005} button:focus-visible{outline:3px solid var(--primary-color);outline-offset:2px}</style>
+      <button><ha-icon icon="mdi:palette-outline"></ha-icon>Gestalten</button>`;
+    this.shadowRoot.querySelector("button").addEventListener("click", () => {
+      history.pushState(null, "", `${this._c.base}homecockpit${DESIGN_HASH}${encodeURIComponent(this._c.path)}`);
+      window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+    });
+  }
+  set hass(h) { this._h = h; }
+  getCardSize() { return 0; }
+  getGridOptions() { return { columns: "full", rows: "auto" }; }
+}
+
+// ---------------------------------------------------------------------------
 // Registrierung (doppeltes Laden der Ressource darf nicht crashen)
 // ---------------------------------------------------------------------------
 
@@ -2400,6 +3084,7 @@ define("ll-strategy-view-home-cockpit-room", HomeCockpitRoomViewStrategy);
 define("ll-strategy-view-home-cockpit-unassigned", HomeCockpitUnassignedViewStrategy);
 define("ll-strategy-view-home-cockpit-page", HomeCockpitPageViewStrategy);
 define("home-cockpit-editor", HomeCockpitEditor);
+define("home-cockpit-design-button", HomeCockpitDesignButton);
 
 // Ab HA 2026.5: im Dialog „Dashboard hinzufügen“ unter „Community-Dashboards“ anbieten –
 // dann braucht man zum Anlegen kein YAML mehr.

@@ -37,6 +37,9 @@ Baustein = Filter + Kartenart + Darstellung (+ limit, shared, visible_state)
 5. **Kartenvorlagen** (geplant): eigene Kartenarten aus vorhandenen Karten ableiten, mit Vorschau.
 Gerätesuche überall nach Teilwörtern (Name, Bereich, deutsche Geräteart).
 
+## Gestalten-Modus (seit 0.4.0)
+Feste Seiten werden auf der Seite selbst bearbeitet. Der Modus läuft in der Editor-Ansicht (`homecockpit#gestalten=<pfad>`) und nutzt `hui-card` von Home Assistant: echte Karten, echte Mindestgrößen (`getGridOptions`), 12er-Raster mit 56-px-Zeilen. Er arbeitet auf demselben Bauplan wie der Editor-Tab; dessen Formulare (Regeln, verknüpfte Seite) werden eingesetzt statt nachgebaut. Geplant: Räume und Etagen mit „nur diese / alle hier / alle im Haus“, danach eigene Seiten.
+
 ## Architektur (Vorschlag)
 - **Frontend-only als Start** (HACS „Dashboard“-Plugin, eine JS-Datei, kein Build):
   - Dashboard-Strategie `custom:home-cockpit` (`ll-strategy-dashboard-home-cockpit`) erzeugt die Ansichten-Liste; je Ansicht eine View-Strategie (`ll-strategy-view-home-cockpit-…`), die die Karten erst beim Öffnen baut (schneller Start).
